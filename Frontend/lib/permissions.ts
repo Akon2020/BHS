@@ -31,6 +31,7 @@ export const ADMIN_PAGE_PERMISSIONS: Record<UserRole, string[]> = {
     "/admin/anniversaires",
     "/admin/taches",
     "/admin/calendrier",
+    "/admin/rapports",
     "/admin/profile",
   ],
   membre: ["/admin", "/admin/team", "/admin/taches", "/admin/profile"],

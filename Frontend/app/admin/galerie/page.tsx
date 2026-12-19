@@ -1,170 +1,135 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { Images, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, Images, Pencil, Plus, Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import DeleteConfirmationModal from "@/components/modals/delete-confirmation-modal";
-import { toast } from "@/components/ui/use-toast";
-import { deleteGalerie, getGaleries } from "@/actions/galerie";
+import { deleteGalerie } from "@/actions/galerie";
+import { BadgeStatut } from "@/components/admin/badge-statut";
+import { BoutonExport } from "@/components/admin/bouton-export";
+import { BoutonIcone } from "@/components/admin/bouton-icone";
+import { ListeAdmin } from "@/components/admin/liste-admin";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
+import { useGestionListe } from "@/hooks/useGestionListe";
 import { formatDateCourte, mediaUrl } from "@/lib/media";
 import type { Galerie } from "@/types/user";
 
 export default function GalerieAdminPage() {
-  const [albums, setAlbums] = useState<Galerie[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [aSupprimer, setASupprimer] = useState<Galerie | null>(null);
-
-  const charger = async () => {
-    try {
-      setLoading(true);
-      const res = await getGaleries();
-      setAlbums(res.galeries);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Chargement impossible.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    charger();
-  }, []);
-
-  const supprimer = async () => {
-    if (!aSupprimer) return;
-    try {
-      await deleteGalerie(aSupprimer.idGalerie);
-      toast({ title: "Album supprimé" });
-      charger();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Suppression impossible.",
-      });
-    }
-  };
+  const liste = useGestionListe<Galerie>({
+    titre: "Supprimer cet album ?",
+    description: (g) =>
+      `« ${g.titre} » et toutes ses photos seront définitivement supprimés.`,
+    supprimer: (g) => deleteGalerie(g.idGalerie),
+    succes: "Album supprimé",
+  });
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Galerie</h1>
-          <p className="text-sm text-muted-foreground">
-            Un album par activité : photos et texte de présentation.
-          </p>
-        </div>
-        <Button asChild className="w-full sm:w-auto">
+      <EnTetePage
+        titre="Galerie"
+        description="Un album par activité, à relier si vous le souhaitez à un événement."
+      >
+        <BoutonExport rapport="galeries" />
+        <Button asChild>
           <Link href="/admin/galerie/nouveau">
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="mr-2 h-4 w-4" aria-hidden />
             Nouvel album
           </Link>
         </Button>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : albums.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center py-16 text-center">
-            <Images className="h-10 w-10 text-primary/50" aria-hidden />
-            <p className="mt-4 font-medium">Aucun album pour l&apos;instant</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Créez le premier album pour alimenter la galerie du site.
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {albums.map((album) => {
-            const src = mediaUrl(album.imageCouverture);
-            const nb = Number(album.nombrePhotos ?? 0);
-            return (
-              <li key={album.idGalerie}>
-                <Card className="h-full gap-0 overflow-hidden py-0">
-                  <div className="relative aspect-[16/10] bg-muted">
-                    {src ? (
-                      <Image
-                        src={src}
-                        alt={album.titre}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <Images
-                          className="h-10 w-10 text-muted-foreground/50"
-                          aria-hidden
-                        />
-                      </div>
+      </EnTetePage>
+      <CartesStats section="galerie" version={liste.version} />
+      <ListeAdmin<Galerie>
+        ressource="galeries"
+        version={liste.version}
+        cleLigne={(g) => g.idGalerie}
+        placeholder="Titre, lieu ou description…"
+        filtres={[
+          {
+            cle: "statut",
+            tous: "Tous les statuts",
+            options: [
+              { valeur: "publie", label: "Publiés" },
+              { valeur: "brouillon", label: "Brouillons" },
+            ],
+          },
+        ]}
+        carte={(g) => {
+          const src = mediaUrl(g.imageCouverture);
+          const nb = Number(g.nombrePhotos ?? 0);
+          return (
+            <article className="flex h-full flex-col overflow-hidden rounded-2xl border bg-card">
+              <Link
+                href={`/admin/galerie/${g.idGalerie}`}
+                className="relative block aspect-[16/10] bg-muted"
+                aria-label={`Ouvrir ${g.titre}`}
+              >
+                {src ? (
+                  <Image
+                    src={src}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                    className="object-cover"
+                  />
+                ) : (
+                  <span className="flex h-full items-center justify-center">
+                    <Images
+                      className="h-10 w-10 text-muted-foreground/40"
+                      aria-hidden
+                    />
+                  </span>
+                )}
+              </Link>
+              <div className="flex flex-1 flex-col gap-2 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="line-clamp-2 font-semibold leading-snug">
+                    {g.titre}
+                  </p>
+                  <BadgeStatut statut={g.statut} />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {[
+                    formatDateCourte(g.dateActivite),
+                    `${nb} photo${nb > 1 ? "s" : ""}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                  <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                    {g.evenement && (
+                      <>
+                        <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="truncate">{g.evenement.titre}</span>
+                      </>
                     )}
-                    <Badge
-                      className="absolute left-3 top-3"
-                      variant={album.statut === "publie" ? "default" : "secondary"}
-                    >
-                      {album.statut === "publie" ? "Publié" : "Brouillon"}
-                    </Badge>
+                  </p>
+                  <div className="flex shrink-0 gap-1">
+                    <BoutonIcone
+                      label={`Modifier ${g.titre}`}
+                      icone={Pencil}
+                      href={`/admin/galerie/${g.idGalerie}`}
+                    />
+                    <BoutonIcone
+                      label={`Supprimer ${g.titre}`}
+                      icone={Trash2}
+                      danger
+                      onClick={() => liste.demanderSuppression(g)}
+                    />
                   </div>
-                  <CardContent className="flex items-start justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      <p className="line-clamp-2 font-semibold leading-snug">
-                        {album.titre}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {[
-                          formatDateCourte(album.dateActivite),
-                          `${nb} photo${nb > 1 ? "s" : ""}`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 gap-1">
-                      <Button asChild size="icon" variant="ghost">
-                        <Link
-                          href={`/admin/galerie/${album.idGalerie}`}
-                          aria-label={`Modifier ${album.titre}`}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Link>
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        aria-label={`Supprimer ${album.titre}`}
-                        onClick={() => setASupprimer(album)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      <DeleteConfirmationModal
-        isOpen={!!aSupprimer}
-        onClose={() => setASupprimer(null)}
-        onConfirm={supprimer}
-        title="Supprimer cet album ?"
-        description="L'album et toutes ses photos seront définitivement supprimés."
+                </div>
+              </div>
+            </article>
+          );
+        }}
+        vide={{
+          icone: Images,
+          titre: "Aucun album",
+          texte: "Créez le premier album pour alimenter la galerie du site.",
+        }}
       />
+      {liste.modale}
     </div>
   );
 }

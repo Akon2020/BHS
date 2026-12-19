@@ -4,6 +4,7 @@ import { useState } from "react";
 import type React from "react";
 import AdminSidebar from "@/components/admin/sidebar";
 import AdminHeader from "@/components/admin/header";
+import { PaletteCommandes } from "@/components/admin/palette-commandes";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 export default function AdminLayout({
@@ -15,6 +16,8 @@ export default function AdminLayout({
   const [collapsed, setCollapsed] = useState(false);
   // Drawer ouvert sur mobile/tablette.
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Recherche rapide (Ctrl+K).
+  const [recherche, setRecherche] = useState(false);
 
   return (
     <ProtectedRoute
@@ -28,12 +31,16 @@ export default function AdminLayout({
           mobileOpen={mobileOpen}
           onMobileClose={() => setMobileOpen(false)}
         />
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <AdminHeader onOpenSidebar={() => setMobileOpen(true)} />
-          <main className="flex-1 overflow-y-auto bg-secondary/10 p-4 md:p-6">
-            {children}
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <AdminHeader
+            onOpenSidebar={() => setMobileOpen(true)}
+            onOpenSearch={() => setRecherche(true)}
+          />
+          <main className="flex-1 overflow-y-auto bg-muted/30 p-4 md:p-6">
+            <div className="mx-auto max-w-[1500px]">{children}</div>
           </main>
         </div>
+        <PaletteCommandes ouverte={recherche} onOuvrir={setRecherche} />
       </div>
     </ProtectedRoute>
   );

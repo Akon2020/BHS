@@ -1,219 +1,143 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  getAllCategories,
-  createCategorie,
-  updateCategorie,
-  deleteCategorie,
-} from "@/actions/categorie";
-import { Categorie } from "@/types/user";
+import { useState } from "react";
+import { Pencil, Plus, Tags, Trash2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { toast } from "@/components/ui/use-toast";
-import { Plus, Pencil, Trash, Loader2 } from "lucide-react";
-import DeleteCategorieModal from "@/components/modals/delete-categorie-modal";
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  createCategorie,
+  deleteCategorie,
+  updateCategorie,
+} from "@/actions/categorie";
+import { BoutonIcone } from "@/components/admin/bouton-icone";
+import { ListeAdmin } from "@/components/admin/liste-admin";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
+import { useGestionListe } from "@/hooks/useGestionListe";
+import { formatDateCourte } from "@/lib/media";
+import type { Categorie } from "@/types/user";
 
 export default function CategoriesAdminPage() {
-  const [categories, setCategories] = useState<Categorie[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [newCategory, setNewCategory] = useState("");
-  const [editing, setEditing] = useState<Categorie | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  // `{}` ouvre le formulaire de création, une catégorie celui d'édition.
+  const [form, setForm] = useState<Partial<Categorie> | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const liste = useGestionListe<Categorie>({
+    titre: "Supprimer cette catégorie ?",
+    description: (c) =>
+      `« ${c.nomCategorie} » sera supprimée. Les articles et fichiers classés dedans n'auront plus de catégorie.`,
+    supprimer: (c) => deleteCategorie(c.idCategorie),
+    succes: "Catégorie supprimée",
+  });
 
-  const [selectedCategory, setSelectedCategory] = useState<Categorie | null>(
-    null,
-  );
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-
-  const fetchCategories = async () => {
-    try {
-      setLoading(true);
-      const res = await getAllCategories();
-      setCategories(res.categories);
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const handleCreate = async () => {
-    if (!newCategory.trim()) return;
-
-    setIsSaving(true);
-    try {
-      await createCategorie(newCategory);
-      toast({ title: "Catégorie créée" });
-      setNewCategory("");
-      fetchCategories();
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleUpdate = async () => {
-    if (!editing) return;
-
-    setIsSaving(true);
-    try {
-      await updateCategorie(editing.idCategorie, editing.nomCategorie);
-      toast({ title: "Catégorie mise à jour" });
-      setEditing(null);
-      fetchCategories();
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const confirmDelete = async () => {
-    if (!selectedCategory) return;
-
-    await deleteCategorie(selectedCategory.idCategorie);
-    toast({ title: "Catégorie supprimée" });
-    setCategories((prev) =>
-      prev.filter((c) => c.idCategorie !== selectedCategory.idCategorie),
+  const enregistrer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nom = form?.nomCategorie?.trim();
+    if (!form || !nom) return;
+    setEnvoi(true);
+    const ok = await liste.executer(
+      () =>
+        form.idCategorie
+          ? updateCategorie(form.idCategorie, nom)
+          : createCategorie(nom),
+      form.idCategorie ? "Catégorie mise à jour" : "Catégorie créée",
     );
+    setEnvoi(false);
+    if (ok) setForm(null);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Catégories de blog</h1>
-      </div>
-
-      {/* Create */}
-      <div className="flex gap-2 max-w-md">
-        <Input
-          placeholder="Nouvelle catégorie"
-          value={newCategory}
-          onChange={(e) => setNewCategory(e.target.value)}
-        />
-        <Button onClick={handleCreate} disabled={isSaving}>
-          <Plus className="h-4 w-4 mr-1" />
-          Ajouter
+      <EnTetePage
+        titre="Catégories"
+        description="Elles classent les articles du blog et les fichiers publiés."
+      >
+        <Button onClick={() => setForm({})}>
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          Nouvelle catégorie
         </Button>
-      </div>
-
-      {/* Table */}
-      <div className="border rounded-md">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nom</TableHead>
-              <TableHead>Slug</TableHead>
-              <TableHead>Date de création</TableHead>
-              <TableHead className="w-[120px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center py-6">
-                  <Loader2 className="animate-spin mx-auto" />
-                </TableCell>
-              </TableRow>
-            ) : (
-              categories.map((cat) => (
-                <TableRow key={cat.idCategorie}>
-                  <TableCell>
-                    {editing?.idCategorie === cat.idCategorie ? (
-                      <Input
-                        value={editing.nomCategorie}
-                        onChange={(e) =>
-                          setEditing({
-                            ...editing,
-                            nomCategorie: e.target.value,
-                          })
-                        }
-                      />
-                    ) : (
-                      cat.nomCategorie
-                    )}
-                  </TableCell>
-
-                  <TableCell className="text-muted-foreground">
-                    {cat.slug}
-                  </TableCell>
-
-                  <TableCell>
-                    {new Date(cat.createdAt).toLocaleDateString()}
-                  </TableCell>
-
-                  <TableCell className="flex gap-2">
-                    {editing?.idCategorie === cat.idCategorie ? (
-                      <Button
-                        size="sm"
-                        onClick={handleUpdate}
-                        disabled={isSaving}
-                      >
-                        Sauvegarder
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditing(cat)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                    )}
-
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => {
-                        setSelectedCategory(cat);
-                        setIsDeleteModalOpen(true);
-                      }}
-                    >
-                      <Trash className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Delete modal */}
-      <DeleteCategorieModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={confirmDelete}
-        title="Supprimer la catégorie"
-        description={`Êtes-vous sûr de vouloir supprimer la catégorie "${selectedCategory?.nomCategorie}" ? Cette action est irréversible.`}
+      </EnTetePage>
+      <CartesStats section="categories" version={liste.version} />
+      <ListeAdmin<Categorie>
+        ressource="categories"
+        version={liste.version}
+        cleLigne={(c) => c.idCategorie}
+        placeholder="Nom de la catégorie…"
+        colonnes={[
+          {
+            titre: "Nom",
+            rendu: (c) => (
+              <div>
+                <p className="font-medium">{c.nomCategorie}</p>
+                <p className="text-xs text-muted-foreground">{c.slug}</p>
+              </div>
+            ),
+          },
+          { titre: "Articles", rendu: (c) => c.nombreArticles ?? 0 },
+          { titre: "Fichiers", rendu: (c) => c.nombreFichiers ?? 0 },
+          { titre: "Créée le", rendu: (c) => formatDateCourte(c.createdAt) },
+        ]}
+        actions={(c) => (
+          <>
+            <BoutonIcone
+              label="Renommer"
+              icone={Pencil}
+              onClick={() => setForm(c)}
+            />
+            <BoutonIcone
+              label="Supprimer"
+              icone={Trash2}
+              danger
+              onClick={() => liste.demanderSuppression(c)}
+            />
+          </>
+        )}
+        vide={{ icone: Tags, titre: "Aucune catégorie" }}
       />
+
+      <Dialog open={!!form} onOpenChange={(o) => !o && setForm(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {form?.idCategorie ? "Renommer la catégorie" : "Nouvelle catégorie"}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={enregistrer} className="space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="nom-categorie">Nom</Label>
+              <Input
+                id="nom-categorie"
+                autoFocus
+                required
+                value={form?.nomCategorie || ""}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, nomCategorie: e.target.value }))
+                }
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setForm(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={envoi}>
+                {form?.idCategorie ? "Enregistrer" : "Créer"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {liste.modale}
     </div>
   );
 }

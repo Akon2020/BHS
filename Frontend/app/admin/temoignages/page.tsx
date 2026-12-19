@@ -1,28 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Loader2, Plus, Pencil, Trash2, Quote } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { Check, Pencil, Plus, Quote, Trash2, X } from "lucide-react";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -30,351 +12,308 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import DeleteConfirmationModal from "@/components/modals/delete-confirmation-modal";
-import { toast } from "@/components/ui/use-toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-  getTemoignages,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
   createTemoignage,
-  updateTemoignage,
   deleteTemoignage,
+  updateTemoignage,
 } from "@/actions/temoignage";
-import type { Temoignage } from "@/types/user";
+import { BadgeStatut, Pastille } from "@/components/admin/badge-statut";
+import { BoutonExport } from "@/components/admin/bouton-export";
+import { BoutonIcone } from "@/components/admin/bouton-icone";
+import { ListeAdmin } from "@/components/admin/liste-admin";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
+import { useGestionListe } from "@/hooks/useGestionListe";
+import { formatDateCourte, mediaUrl } from "@/lib/media";
+import type { Temoignage, TemoignageStatut } from "@/types/user";
 
-const photoUrl = (photo?: string | null) =>
-  photo ? `${process.env.NEXT_PUBLIC_API_URL}/${photo}` : undefined;
+const STATUTS: { valeur: TemoignageStatut; label: string }[] = [
+  { valeur: "en_attente", label: "En attente" },
+  { valeur: "publie", label: "Publié" },
+  { valeur: "brouillon", label: "Brouillon" },
+  { valeur: "refuse", label: "Refusé" },
+];
 
-const emptyForm = {
+const vide = {
   auteur: "",
   fonction: "",
   contenu: "",
-  statut: "brouillon",
+  statut: "publie" as TemoignageStatut,
   ordre: "0",
 };
 
 export default function TemoignagesPage() {
-  const [items, setItems] = useState<Temoignage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<Temoignage | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [edition, setEdition] = useState<Temoignage | "nouveau" | null>(null);
+  const [form, setForm] = useState(vide);
   const [photo, setPhoto] = useState<File | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [toDelete, setToDelete] = useState<Temoignage | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const liste = useGestionListe<Temoignage>({
+    titre: "Supprimer ce témoignage ?",
+    description: (t) =>
+      `Le témoignage de ${t.auteur} sera définitivement supprimé.`,
+    supprimer: (t) => deleteTemoignage(t.idTemoignage),
+    succes: "Témoignage supprimé",
+  });
 
-  const fetchItems = async () => {
-    try {
-      setLoading(true);
-      const res = await getTemoignages();
-      setItems(res.temoignages);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Chargement impossible.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchItems();
-  }, []);
-
-  const openCreate = () => {
-    setEditing(null);
-    setForm(emptyForm);
+  const ouvrir = (t?: Temoignage) => {
     setPhoto(null);
-    setOpen(true);
+    setForm(
+      t
+        ? {
+            auteur: t.auteur,
+            fonction: t.fonction || "",
+            contenu: t.contenu,
+            statut: t.statut,
+            ordre: String(t.ordre ?? 0),
+          }
+        : vide,
+    );
+    setEdition(t || "nouveau");
   };
 
-  const openEdit = (t: Temoignage) => {
-    setEditing(t);
-    setForm({
-      auteur: t.auteur,
-      fonction: t.fonction || "",
-      contenu: t.contenu,
-      statut: t.statut,
-      ordre: String(t.ordre ?? 0),
-    });
-    setPhoto(null);
-    setOpen(true);
+  const changerStatut = (t: Temoignage, statut: TemoignageStatut) => {
+    const fd = new FormData();
+    fd.append("statut", statut);
+    return liste.executer(
+      () => updateTemoignage(t.idTemoignage, fd),
+      statut === "publie" ? "Témoignage publié" : "Témoignage refusé",
+    );
   };
 
-  const handleSave = async () => {
-    if (!form.auteur.trim() || !form.contenu.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Champs requis",
-        description: "L'auteur et le contenu sont requis.",
-      });
-      return;
-    }
-    try {
-      setSaving(true);
-      const fd = new FormData();
-      fd.append("auteur", form.auteur.trim());
-      fd.append("fonction", form.fonction.trim());
-      fd.append("contenu", form.contenu.trim());
-      fd.append("statut", form.statut);
-      fd.append("ordre", form.ordre || "0");
-      if (photo) fd.append("image", photo);
-
-      if (editing) {
-        await updateTemoignage(editing.idTemoignage, fd);
-        toast({ title: "Témoignage mis à jour" });
-      } else {
-        await createTemoignage(fd);
-        toast({ title: "Témoignage créé" });
-      }
-      setOpen(false);
-      fetchItems();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Enregistrement impossible.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!toDelete) return;
-    try {
-      await deleteTemoignage(toDelete.idTemoignage);
-      toast({ title: "Témoignage supprimé" });
-      fetchItems();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Suppression impossible.",
-      });
-    }
+  const enregistrer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!edition) return;
+    const fd = new FormData();
+    Object.entries(form).forEach(([cle, v]) => fd.append(cle, v.trim()));
+    if (photo) fd.append("image", photo);
+    setEnvoi(true);
+    const ok = await liste.executer(
+      () =>
+        edition === "nouveau"
+          ? createTemoignage(fd)
+          : updateTemoignage(edition.idTemoignage, fd),
+      edition === "nouveau" ? "Témoignage ajouté" : "Témoignage mis à jour",
+    );
+    setEnvoi(false);
+    if (ok) setEdition(null);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Témoignages</h1>
-          <p className="text-sm text-muted-foreground">
-            Gérez les témoignages affichés sur la page d'accueil.
-          </p>
-        </div>
-        <Button onClick={openCreate} className="w-full sm:w-auto">
-          <Plus className="mr-2 h-4 w-4" />
-          Nouveau témoignage
+      <EnTetePage
+        titre="Témoignages"
+        description="Le public peut témoigner depuis le site. Relisez chaque texte avant de le publier."
+      >
+        <BoutonExport rapport="temoignages" />
+        <Button onClick={() => ouvrir()}>
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          Ajouter
         </Button>
-      </div>
-
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Auteur</TableHead>
-              <TableHead>Témoignage</TableHead>
-              <TableHead>Statut</TableHead>
-              <TableHead>Ordre</TableHead>
-              <TableHead className="w-[100px]" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center">
-                  <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-                </TableCell>
-              </TableRow>
-            ) : items.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={5}
-                  className="py-10 text-center text-muted-foreground"
+      </EnTetePage>
+      <CartesStats section="temoignages" version={liste.version} />
+      <ListeAdmin<Temoignage>
+        ressource="temoignages"
+        version={liste.version}
+        cleLigne={(t) => t.idTemoignage}
+        placeholder="Auteur ou contenu…"
+        classeGrille="grid grid-cols-1 gap-4 lg:grid-cols-2"
+        filtres={[
+          {
+            cle: "statut",
+            tous: "Tous les statuts",
+            options: STATUTS,
+          },
+          {
+            cle: "source",
+            tous: "Toutes les origines",
+            options: [
+              { valeur: "public", label: "Déposés par le public" },
+              { valeur: "admin", label: "Ajoutés par l'équipe" },
+            ],
+          },
+        ]}
+        carte={(t) => (
+          <article className="flex h-full flex-col gap-4 rounded-2xl border bg-card p-5">
+            <header className="flex items-start gap-3">
+              <Avatar className="h-11 w-11">
+                <AvatarImage
+                  src={mediaUrl(t.photo)}
+                  alt=""
+                  className="object-cover"
+                />
+                <AvatarFallback>{t.auteur.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{t.auteur}</p>
+                <p className="text-sm text-muted-foreground">
+                  {[t.fonction, formatDateCourte(t.createdAt)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                {t.email && (
+                  <a
+                    href={`mailto:${t.email}`}
+                    className="break-all text-sm text-muted-foreground hover:text-primary"
+                  >
+                    {t.email}
+                  </a>
+                )}
+              </div>
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {t.source === "public" && <Pastille ton="info">Public</Pastille>}
+                <BadgeStatut statut={t.statut} />
+              </div>
+            </header>
+            <p className="line-clamp-6 whitespace-pre-line break-words text-sm leading-relaxed">
+              {t.contenu}
+            </p>
+            <footer className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
+              {t.statut !== "publie" && (
+                <Button size="sm" onClick={() => changerStatut(t, "publie")}>
+                  <Check className="mr-1 h-4 w-4" aria-hidden />
+                  Publier
+                </Button>
+              )}
+              {t.statut !== "refuse" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => changerStatut(t, "refuse")}
                 >
-                  Aucun témoignage. Cliquez sur « Nouveau témoignage ».
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((t) => (
-                <TableRow key={t.idTemoignage}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="shrink-0">
-                        <AvatarImage
-                          src={photoUrl(t.photo)}
-                          alt={t.auteur}
-                          className="object-cover"
-                        />
-                        <AvatarFallback>{t.auteur.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0">
-                        <p className="font-medium">{t.auteur}</p>
-                        {t.fonction && (
-                          <p className="truncate text-xs text-muted-foreground">
-                            {t.fonction}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-[320px]">
-                    <p className="line-clamp-2 text-sm text-muted-foreground">
-                      {t.contenu}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={t.statut === "publie" ? "default" : "secondary"}
-                    >
-                      {t.statut === "publie" ? "Publié" : "Brouillon"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{t.ordre}</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openEdit(t)}
-                        aria-label="Modifier"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => setToDelete(t)}
-                        aria-label="Supprimer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                  <X className="mr-1 h-4 w-4" aria-hidden />
+                  {t.statut === "publie" ? "Retirer du site" : "Refuser"}
+                </Button>
+              )}
+              <div className="ml-auto flex gap-1">
+                <BoutonIcone
+                  label="Modifier"
+                  icone={Pencil}
+                  onClick={() => ouvrir(t)}
+                />
+                <BoutonIcone
+                  label="Supprimer"
+                  icone={Trash2}
+                  danger
+                  onClick={() => liste.demanderSuppression(t)}
+                />
+              </div>
+            </footer>
+          </article>
+        )}
+        vide={{
+          icone: Quote,
+          titre: "Aucun témoignage",
+          texte: "Les témoignages déposés sur le site arriveront ici.",
+        }}
+      />
 
-      {/* Dialog création / édition */}
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <Dialog open={!!edition} onOpenChange={(o) => !o && setEdition(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Quote className="h-5 w-5 text-primary" />
-              {editing ? "Modifier le témoignage" : "Nouveau témoignage"}
+            <DialogTitle>
+              {edition === "nouveau"
+                ? "Ajouter un témoignage"
+                : "Modifier le témoignage"}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <form onSubmit={enregistrer} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="auteur">
-                  Auteur <span className="text-destructive">*</span>
-                </Label>
+                <Label htmlFor="tm-auteur">Auteur</Label>
                 <Input
-                  id="auteur"
+                  id="tm-auteur"
+                  required
                   value={form.auteur}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, auteur: e.target.value }))
-                  }
+                  onChange={(e) => setForm({ ...form, auteur: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="fonction">Fonction / ancienneté</Label>
+                <Label htmlFor="tm-fonction">Lien avec le groupe</Label>
                 <Input
-                  id="fonction"
+                  id="tm-fonction"
                   placeholder="Ex. Membre depuis 2018"
                   value={form.fonction}
                   onChange={(e) =>
-                    setForm((f) => ({ ...f, fonction: e.target.value }))
+                    setForm({ ...form, fonction: e.target.value })
                   }
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="contenu">
-                Témoignage <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="tm-contenu">Témoignage</Label>
               <Textarea
-                id="contenu"
-                rows={5}
+                id="tm-contenu"
+                rows={7}
+                required
                 value={form.contenu}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, contenu: e.target.value }))
-                }
+                onChange={(e) => setForm({ ...form, contenu: e.target.value })}
               />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Statut</Label>
+                <Label htmlFor="tm-statut">Statut</Label>
                 <Select
                   value={form.statut}
-                  onValueChange={(v) => setForm((f) => ({ ...f, statut: v }))}
+                  onValueChange={(v) =>
+                    setForm({ ...form, statut: v as TemoignageStatut })
+                  }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="tm-statut" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="brouillon">Brouillon</SelectItem>
-                    <SelectItem value="publie">Publié</SelectItem>
+                    {STATUTS.map((s) => (
+                      <SelectItem key={s.valeur} value={s.valeur}>
+                        {s.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="ordre">Ordre d'affichage</Label>
+                <Label htmlFor="tm-ordre">Position d&apos;affichage</Label>
                 <Input
-                  id="ordre"
+                  id="tm-ordre"
                   type="number"
                   value={form.ordre}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, ordre: e.target.value }))
-                  }
+                  onChange={(e) => setForm({ ...form, ordre: e.target.value })}
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="photo">Photo (optionnel)</Label>
+              <Label htmlFor="tm-photo">Photo (facultatif)</Label>
               <Input
-                id="photo"
+                id="tm-photo"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setPhoto(e.target.files?.[0] || null)}
               />
-              {editing?.photo && !photo && (
-                <p className="text-xs text-muted-foreground">
-                  Une photo est déjà associée. Sélectionnez-en une nouvelle pour
-                  la remplacer.
-                </p>
-              )}
             </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setOpen(false)}
-              disabled={saving}
-            >
-              Annuler
-            </Button>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Enregistrement..." : editing ? "Mettre à jour" : "Créer"}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEdition(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={envoi}>
+                {envoi ? "Enregistrement..." : "Enregistrer"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
-
-      <DeleteConfirmationModal
-        isOpen={!!toDelete}
-        onClose={() => setToDelete(null)}
-        onConfirm={handleDelete}
-        title="Supprimer ce témoignage ?"
-        description="Cette action est irréversible."
-      />
+      {liste.modale}
     </div>
   );
 }

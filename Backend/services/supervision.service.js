@@ -174,6 +174,8 @@ export const journaliser = (req, res, next) => {
     if (!u || res.statusCode >= 400 || req.sansJournal) return;
     const chemin = req.originalUrl.split("?")[0];
     const segment = chemin.split("/")[2];
+    // Lire ses notifications n'est pas une action sur le site.
+    if (segment === "notifications") return;
     const ip = adresseIp(req);
     JournalActivite.create({
       idUtilisateur: u.idUtilisateur,

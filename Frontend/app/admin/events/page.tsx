@@ -1,263 +1,128 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { Search, Plus, Eye, Edit, Trash } from "lucide-react"
-import Link from "next/link"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import DeleteConfirmationModal from "@/components/modals/delete-confirmation-modal"
-import { toast } from "@/components/ui/use-toast"
+import Link from "next/link";
+import { CalendarDays, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 
-import { getAllEventsAdmin, deleteEvent } from "@/actions/event"
-import type { Evenement } from "@/types/user"
+import { Button } from "@/components/ui/button";
+import { deleteEvent } from "@/actions/event";
+import { BadgeStatut } from "@/components/admin/badge-statut";
+import { BoutonExport } from "@/components/admin/bouton-export";
+import { BoutonIcone } from "@/components/admin/bouton-icone";
+import { ListeAdmin } from "@/components/admin/liste-admin";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
+import { useGestionListe } from "@/hooks/useGestionListe";
+import { formatDateCourte } from "@/lib/media";
+import type { Evenement } from "@/types/user";
 
 export default function EventsAdminPage() {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState<string>("all")
-  const [eventsList, setEventsList] = useState<Evenement[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const [selectedEvent, setSelectedEvent] = useState<Evenement | null>(null)
-
-
-  const fetchEvents = async () => {
-    try {
-      setIsLoading(true)
-      const res = await getAllEventsAdmin({ statut: statusFilter !== "all" ? statusFilter : undefined })
-      setEventsList(res.events)
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message || "Impossible de charger les événements",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchEvents()
-  }, [statusFilter])
-
-  const filteredEvents = eventsList.filter((event) => {
-    const q = searchQuery.toLowerCase()
-
-    const matchesSearch =
-      event.titre.toLowerCase().includes(q) ||
-      event.description.toLowerCase().includes(q) ||
-      event.lieu.toLowerCase().includes(q)
-
-    return matchesSearch
-  })
-
-  const handleDeleteEvent = (event: Evenement) => {
-    setSelectedEvent(event)
-    setIsDeleteModalOpen(true)
-  }
-
-  const confirmDeleteEvent = async () => {
-    if (!selectedEvent) return
-
-    try {
-      await deleteEvent(selectedEvent.idEvenement)
-
-      setEventsList((prev) =>
-        prev.filter((event) => event.idEvenement !== selectedEvent.idEvenement)
-      )
-
-      toast({
-        title: "Événement supprimé",
-        description: `L'événement "${selectedEvent.titre}" a été supprimé avec succès.`,
-      })
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message || "Impossible de supprimer l'événement",
-        variant: "destructive",
-      })
-    } finally {
-      setIsDeleteModalOpen(false)
-      setSelectedEvent(null)
-    }
-
-    /* const truncateText = (text: any, maxLength = 500) => {
-      if (!text) return "Aucune description disponible";
-      if (text.length <= maxLength) return text;
-
-      const truncated = text.slice(0, maxLength);
-      return truncated.slice(0, truncated.lastIndexOf(" ")) + "...";
-    } */
-  }
+  const liste = useGestionListe<Evenement>({
+    titre: "Supprimer cet événement ?",
+    description: (e) =>
+      `« ${e.titre} » et ses inscriptions seront définitivement supprimés.`,
+    supprimer: (e) => deleteEvent(e.idEvenement),
+    succes: "Événement supprimé",
+  });
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold sm:text-3xl">Gestion des Événements</h1>
+      <EnTetePage
+        titre="Événements"
+        description="Retraites, rencontres et célébrations, avec leurs inscriptions."
+      >
+        <BoutonExport rapport="evenements" />
         <Button asChild>
           <Link href="/admin/events/new">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="mr-2 h-4 w-4" aria-hidden />
             Nouvel événement
           </Link>
         </Button>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Rechercher un événement..."
-            className="pl-8"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-        <div className="flex w-full gap-2 sm:w-auto">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full sm:w-[180px]">
-              <SelectValue placeholder="Statut" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tous les statuts</SelectItem>
-              <SelectItem value="publie">Publié</SelectItem>
-              <SelectItem value="brouillon">Brouillon</SelectItem>
-              <SelectItem value="annule">Annulé</SelectItem>
-              <SelectItem value="termine">Terminé</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Events Table */}
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[40%]">Événement</TableHead>
-              <TableHead>Date & Heure</TableHead>
-              <TableHead>Lieu</TableHead>
-              <TableHead>Statut</TableHead>
-              <TableHead>Participants</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
-                  Chargement...
-                </TableCell>
-              </TableRow>
-            ) : filteredEvents.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
-                  Aucun événement trouvé
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredEvents.map((event) => (
-                <TableRow key={event.idEvenement}>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium">{event.titre}</p>
-                      {/* <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                        {event.description ? event.description.slice(0, 500) + (event.description.length > 500 ? "..." : "") : "Aucune description disponible"}
-                      </p> */}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      <p>{new Date(event.dateEvenement).toLocaleDateString()}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {event.heureDebut} - {event.heureFin}
-                      </p>
-                    </div>
-                  </TableCell>
-                  <TableCell>{event.lieu}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        event.statut === "publie"
-                          ? "default"
-                          : event.statut === "termine"
-                          ? "secondary"
-                          : "outline"
-                      }
-                    >
-                      {event.statut === "publie"
-                        ? "Publié"
-                        : event.statut === "brouillon"
-                        ? "Brouillon"
-                        : event.statut === "annule"
-                        ? "Annulé"
-                        : "Terminé"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{event.nombreInscrits}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/admin/events/view/${event.idEvenement}`}>
-                          <Eye className="h-4 w-4" />
-                          <span className="sr-only">Voir</span>
-                        </Link>
-                      </Button>
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/admin/events/edit/${event.idEvenement}`}>
-                          <Edit className="h-4 w-4" />
-                          <span className="sr-only">Modifier</span>
-                        </Link>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
-                        onClick={() => handleDeleteEvent(event)}
-                      >
-                        <Trash className="h-4 w-4" />
-                        <span className="sr-only">Supprimer</span>
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination (UI inchangé pour l’instant) */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Affichage de <strong>1</strong> à <strong>{filteredEvents.length}</strong> sur{" "}
-          <strong>{eventsList.length}</strong> événements
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled>
-            Précédent
-          </Button>
-          <Button variant="outline" size="sm">
-            1
-          </Button>
-          <Button variant="outline" size="sm">
-            Suivant
-          </Button>
-        </div>
-      </div>
-
-      {/* Delete Modal */}
-      <DeleteConfirmationModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={confirmDeleteEvent}
-        title="Supprimer l'événement"
-        description={`Êtes-vous sûr de vouloir supprimer l'événement "${selectedEvent?.titre}" ? Cette action est irréversible.`}
+      </EnTetePage>
+      <CartesStats section="evenements" version={liste.version} />
+      <ListeAdmin<Evenement>
+        ressource="evenements"
+        version={liste.version}
+        cleLigne={(e) => e.idEvenement}
+        placeholder="Titre, lieu ou description…"
+        filtres={[
+          {
+            cle: "statut",
+            tous: "Tous les statuts",
+            options: [
+              { valeur: "publie", label: "Publiés" },
+              { valeur: "brouillon", label: "Brouillons" },
+              { valeur: "termine", label: "Terminés" },
+              { valeur: "annule", label: "Annulés" },
+            ],
+          },
+        ]}
+        colonnes={[
+          {
+            titre: "Événement",
+            className: "w-2/5",
+            rendu: (e) => (
+              <Link
+                href={`/admin/events/view/${e.idEvenement}`}
+                className="font-medium hover:text-primary hover:underline"
+              >
+                {e.titre}
+              </Link>
+            ),
+          },
+          {
+            titre: "Date",
+            rendu: (e) => (
+              <>
+                <span className="block whitespace-nowrap">
+                  {formatDateCourte(e.dateEvenement)}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {[e.heureDebut, e.heureFin]
+                    .filter(Boolean)
+                    .map((h) => h.slice(0, 5))
+                    .join(" à ")}
+                </span>
+              </>
+            ),
+          },
+          { titre: "Lieu", rendu: (e) => e.lieu },
+          { titre: "Statut", rendu: (e) => <BadgeStatut statut={e.statut} /> },
+          {
+            titre: "Inscrits",
+            rendu: (e) => (
+              <span className="tabular-nums">
+                {e.nombreInscrits}
+                {e.nombrePlaces ? ` / ${e.nombrePlaces}` : ""}
+              </span>
+            ),
+          },
+        ]}
+        actions={(e) => (
+          <>
+            <BoutonIcone
+              label="Voir"
+              icone={Eye}
+              href={`/admin/events/view/${e.idEvenement}`}
+            />
+            <BoutonIcone
+              label="Modifier"
+              icone={Pencil}
+              href={`/admin/events/edit/${e.idEvenement}`}
+            />
+            <BoutonIcone
+              label="Supprimer"
+              icone={Trash2}
+              danger
+              onClick={() => liste.demanderSuppression(e)}
+            />
+          </>
+        )}
+        vide={{
+          icone: CalendarDays,
+          titre: "Aucun événement",
+          texte: "Créez le premier événement de la communauté.",
+        }}
       />
+      {liste.modale}
     </div>
-  )
+  );
 }

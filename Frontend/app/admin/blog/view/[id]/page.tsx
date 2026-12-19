@@ -153,7 +153,7 @@ export default function BlogViewAdminPage() {
   const handleRefuseComment = async (commentId: number) => {
     try {
       setIsModerating(commentId);
-      await modererCommentaire(commentId, { statut: "refuse", modereBy: 1 });
+      await modererCommentaire(commentId, { statut: "rejete", modereBy: 1 });
       toast({
         title: "Succès",
         description: "Commentaire refusé",

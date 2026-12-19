@@ -66,9 +66,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CONTACT_PHONE_DISPLAY } from "@/lib/site";
+import { useParametres } from "@/contexts/parametres-context";
+import { logoPourPdf } from "@/lib/logo-pdf";
 
 export default function ViewEventAdminPage() {
+  const { identite, contact } = useParametres();
   const params = useParams();
   const router = useRouter();
   const id = Number(params?.id);
@@ -407,17 +409,7 @@ export default function ViewEventAdminPage() {
       const TEXT_DARK: [number, number, number] = [40, 40, 40];
       const MUTED: [number, number, number] = [120, 120, 120];
 
-      const logoUrl = "/images/logon.png";
-      const logoBase64 = await fetch(logoUrl)
-        .then((res) => res.blob())
-        .then(
-          (blob) =>
-            new Promise<string>((resolve) => {
-              const reader = new FileReader();
-              reader.onloadend = () => resolve(reader.result as string);
-              reader.readAsDataURL(blob);
-            }),
-        );
+      const logoBase64 = await logoPourPdf(identite.logo);
 
       const eventUrl = `${window.location.origin}/events/${event.slug || event.idEvenement}`;
       const qrBase64 = await QRCode.toDataURL(eventUrl, {
@@ -434,19 +426,19 @@ export default function ViewEventAdminPage() {
 
       doc.setFontSize(14);
       doc.setTextColor(...TEXT_DARK);
-      doc.text("BURNING HEART", 105, 38, { align: "center" });
+      doc.text(identite.nom.toUpperCase(), 105, 38, { align: "center" });
 
       doc.setFontSize(10);
-      doc.text("PÈLERINS AVEC LE CHRIST", 105, 44, { align: "center" });
+      doc.text(identite.slogan.toUpperCase(), 105, 44, { align: "center" });
 
       doc.setFontSize(9);
       doc.setTextColor(...MUTED);
-      doc.text("Email : contact@burningheartihs.org", 105, 50, {
+      doc.text(`Email : ${contact.email}`, 105, 50, {
         align: "center",
       });
-      doc.text(`Tél : ${CONTACT_PHONE_DISPLAY}`, 105, 55, { align: "center" });
+      doc.text(`Tél : ${contact.telephone}`, 105, 55, { align: "center" });
       doc.text(
-        "Adresse : 259 Avenue Patrice Emery Lumumba, Q. Nyalukemba, Bukavu",
+        `Adresse : ${contact.adresse}`,
         105,
         60,
         { align: "center" },

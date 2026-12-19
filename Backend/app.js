@@ -68,9 +68,6 @@ app.use(
   }),
 );
 
-// Documents du gestionnaire de fichiers : seuls ceux publiés sont servis.
-app.use("/uploads/disque", proteger);
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 app.use(logger("dev"));
 app.use(cookieParser());
 app.use(express.json());
@@ -90,6 +87,9 @@ app.use(
   }),
 );
 
+// Documents du gestionnaire de fichiers : seuls ceux publiés sont servis.
+app.use("/uploads/disque", proteger);
+app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 app.use(filtrerBannis);
 app.use(mesurerRequetes);
 app.use(journaliser);

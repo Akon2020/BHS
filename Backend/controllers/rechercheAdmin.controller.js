@@ -123,7 +123,7 @@ const SOURCES = [
   {
     libelle: "Fiches d'identité",
     icone: "carte",
-    roles: EQUIPE,
+    roles: ["admin"],
     modele: FicheIdentite,
     champs: ["nom", "postnom", "prenom", "email", "tel"],
     presenter: (f) => [
@@ -135,7 +135,7 @@ const SOURCES = [
   {
     libelle: "Newsletters",
     icone: "courrier",
-    roles: EQUIPE,
+    roles: ["admin"],
     modele: Newsletter,
     champs: ["titreInterne", "objetMail"],
     presenter: (x) => [x.titreInterne, x.objetMail, `/admin/newsletter/view/${x.idNewsletter}`],
@@ -143,7 +143,7 @@ const SOURCES = [
   {
     libelle: "Abonnés",
     icone: "users",
-    roles: EQUIPE,
+    roles: ["admin"],
     modele: Abonne,
     champs: ["nomComplet", "email"],
     presenter: (a) => [a.nomComplet, a.email, `/admin/abonnes/view/${a.idAbonne}`],

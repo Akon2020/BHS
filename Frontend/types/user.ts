@@ -8,7 +8,7 @@ export type EvenementStatut = "brouillon" | "publie" | "annule" | "termine";
 export type Sexe = "homme" | "femme";
 export type TypeInscription = "utilisateur" | "visiteur";
 export type StatutInscription = "confirme" | "en_attente" | "annule";
-export type CommentaireStatut = "attente" | "approuve" | "refuse";
+export type CommentaireStatut = "attente" | "approuve" | "rejete" | "spam";
 
 export interface User {
   idUtilisateur: number;
@@ -275,6 +275,7 @@ export interface Commentaire {
   modereBy?: number;
   createdAt: string;
   updatedAt: string;
+  blog?: { idBlog: number; titre: string; slug: string } | null;
   utilisateur?: {
     idUtilisateur?: number;
     nomComplet: string;
@@ -310,7 +311,7 @@ export interface CreateCommentaireResponse {
 
 export interface ModererCommentairePayload {
   statut: CommentaireStatut;
-  modereBy: number;
+  modereBy?: number;
 }
 
 export interface Blog {
@@ -351,6 +352,8 @@ export interface GetBlogBySlugResponse {
 }
 
 export interface Categorie {
+  nombreArticles?: number;
+  nombreFichiers?: number;
   idCategorie: number;
   nomCategorie: string;
   slug: string;
@@ -410,6 +413,7 @@ export interface Newsletter {
   updatedAt: string;
 
   redacteur: NewsletterRedacteur;
+  destinataires?: number;
   envois?: NewsletterAbonne[];
 }
 

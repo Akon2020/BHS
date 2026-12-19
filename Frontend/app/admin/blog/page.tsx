@@ -1,262 +1,120 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  getAllBlogs,
-  deleteBlog,
-} from "@/actions/blog";
-import { Blog } from "@/types/user";
+import Link from "next/link";
+import { Eye, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Search, Plus, Eye, Edit, Trash, Loader2 } from "lucide-react";
-import Link from "next/link";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { toast } from "@/components/ui/use-toast";
-
-interface UIBlogPost {
-  id: number;
-  title: string;
-  excerpt: string;
-  date: string;
-  author: string;
-  status: "publie" | "brouillon";
-  category: string;
-  views: number;
-}
+import { deleteBlog } from "@/actions/blog";
+import { getAllCategories } from "@/actions/categorie";
+import { BadgeStatut } from "@/components/admin/badge-statut";
+import { BoutonExport } from "@/components/admin/bouton-export";
+import { BoutonIcone } from "@/components/admin/bouton-icone";
+import { ListeAdmin } from "@/components/admin/liste-admin";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
+import { useGestionListe } from "@/hooks/useGestionListe";
+import { formatDateCourte } from "@/lib/media";
+import type { Blog, Categorie } from "@/types/user";
 
 export default function BlogAdminPage() {
-  const [posts, setPosts] = useState<UIBlogPost[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-
-  const fetchBlogs = async () => {
-    try {
-      setLoading(true);
-
-      const data = await getAllBlogs({
-        statut: statusFilter !== "all" ? statusFilter : undefined,
-      });
-
-      const mapped: UIBlogPost[] = data.blogs.map((blog: Blog) => ({
-        id: blog.idBlog,
-        title: blog.titre,
-        excerpt: blog.extrait || "",
-        date: new Date(blog.createdAt).toLocaleDateString(),
-        author: blog.auteur?.nomComplet || "-",
-        status: blog.statut === "publie" ? "publie" : "brouillon",
-        category: blog.categorie?.nomCategorie ?? "-",
-        views: blog.nombreVues ?? 0,
-      }));
-
-      setPosts(mapped);
-      setTotal(mapped.length);
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [categories, setCategories] = useState<Categorie[]>([]);
+  const liste = useGestionListe<Blog>({
+    titre: "Supprimer cet article ?",
+    description: (b) =>
+      `« ${b.titre} » et ses commentaires seront définitivement supprimés.`,
+    supprimer: (b) => deleteBlog(b.idBlog),
+    succes: "Article supprimé",
+  });
 
   useEffect(() => {
-    fetchBlogs();
-  }, [statusFilter]);
-
-  const handleDelete = async (post: UIBlogPost) => {
-    try {
-      await deleteBlog(post.id);
-      setPosts((prev) => prev.filter((p) => p.id !== post.id));
-
-      toast({
-        title: "Article supprimé",
-        description: post.title,
-      });
-    } catch (error: any) {
-      toast({
-        title: "Erreur",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  };
-
-  const filteredPosts = posts.filter((post) => {
-    const matchesSearch =
-      post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.author.toLowerCase().includes(searchQuery.toLowerCase());
-
-    const matchesCategory =
-      categoryFilter === "all" || post.category === categoryFilter;
-
-    return matchesSearch && matchesCategory;
-  });
+    getAllCategories()
+      .then((r) => setCategories(r.categories))
+      .catch(() => setCategories([]));
+  }, []);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold sm:text-3xl">Gestion du Blog</h1>
+      <EnTetePage titre="Blog" description="Articles publiés et brouillons.">
+        <BoutonExport rapport="articles" />
         <Button asChild>
           <Link href="/admin/blog/new">
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="mr-2 h-4 w-4" aria-hidden />
             Nouvel article
           </Link>
         </Button>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Rechercher un article..."
-            className="pl-8"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[150px]">
-              <SelectValue placeholder="Statut" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tous les statuts</SelectItem>
-              <SelectItem value="publie">Publié</SelectItem>
-              <SelectItem value="brouillon">Brouillon</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[150px]">
-              <SelectValue placeholder="Catégorie" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Toutes les catégories</SelectItem>
-              {[...new Set(posts.map((p) => p.category))].map((cat) => (
-                <SelectItem key={cat} value={cat}>
-                  {cat}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[40%]">Article</TableHead>
-              <TableHead>Auteur</TableHead>
-              <TableHead>Catégorie</TableHead>
-              <TableHead>Statut</TableHead>
-              <TableHead>Vues</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-6">
-                  <Loader2 className="h-8 w-8 animate-spin mx-auto" />
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredPosts.map((post) => (
-                <TableRow key={post.id}>
-                  <TableCell>
-                    <p className="font-medium">{post.title}</p>
-                    {/* <p className="text-sm text-muted-foreground line-clamp-1">
-                      {post.excerpt}
-                    </p> */}
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {post.date}
-                    </p>
-                  </TableCell>
-
-                  <TableCell>{post.author}</TableCell>
-
-                  <TableCell>
-                    <Badge variant="outline">{post.category}</Badge>
-                  </TableCell>
-
-                  <TableCell>
-                    <Badge
-                      variant={
-                        post.status === "publie" ? "default" : "outline"
-                      }
-                    >
-                      {post.status === "publie"
-                        ? "Publié"
-                        : "Brouillon"}
-                    </Badge>
-                  </TableCell>
-
-                  <TableCell>{post.views}</TableCell>
-
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/admin/blog/view/${post.id}/`}>
-                          <Eye className="h-4 w-4" />
-                        </Link>
-                      </Button>
-
-                      <Button variant="ghost" size="icon" asChild>
-                        <Link href={`/admin/blog/edit/${post.id}/`}>
-                          <Edit className="h-4 w-4" />
-                        </Link>
-                      </Button>
-
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-red-500 hover:text-red-600"
-                        onClick={() => handleDelete(post)}
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Pagination info */}
-      <p className="text-sm text-muted-foreground">
-        {filteredPosts.length} sur {total} articles
-      </p>
+      </EnTetePage>
+      <CartesStats section="blog" version={liste.version} />
+      <ListeAdmin<Blog>
+        ressource="articles"
+        version={liste.version}
+        cleLigne={(b) => b.idBlog}
+        placeholder="Titre, extrait ou mot-clé…"
+        filtres={[
+          {
+            cle: "statut",
+            tous: "Tous les statuts",
+            options: [
+              { valeur: "publie", label: "Publiés" },
+              { valeur: "brouillon", label: "Brouillons" },
+            ],
+          },
+          {
+            cle: "categorie",
+            tous: "Toutes les catégories",
+            options: categories.map((c) => ({
+              valeur: String(c.idCategorie),
+              label: c.nomCategorie,
+            })),
+          },
+        ]}
+        colonnes={[
+          {
+            titre: "Article",
+            className: "w-2/5",
+            rendu: (b) => (
+              <Link
+                href={`/admin/blog/view/${b.idBlog}`}
+                className="font-medium hover:text-primary hover:underline"
+              >
+                {b.titre}
+              </Link>
+            ),
+          },
+          { titre: "Auteur", rendu: (b) => b.auteur?.nomComplet || "-" },
+          {
+            titre: "Catégorie",
+            rendu: (b) => b.categorie?.nomCategorie || "-",
+          },
+          { titre: "Statut", rendu: (b) => <BadgeStatut statut={b.statut} /> },
+          { titre: "Créé le", rendu: (b) => formatDateCourte(b.createdAt) },
+        ]}
+        actions={(b) => (
+          <>
+            <BoutonIcone
+              label="Voir"
+              icone={Eye}
+              href={`/admin/blog/view/${b.idBlog}`}
+            />
+            <BoutonIcone
+              label="Modifier"
+              icone={Pencil}
+              href={`/admin/blog/edit/${b.idBlog}`}
+            />
+            <BoutonIcone
+              label="Supprimer"
+              icone={Trash2}
+              danger
+              onClick={() => liste.demanderSuppression(b)}
+            />
+          </>
+        )}
+        vide={{
+          icone: FileText,
+          titre: "Aucun article",
+          texte: "Écrivez le premier article du blog.",
+        }}
+      />
+      {liste.modale}
     </div>
   );
 }
