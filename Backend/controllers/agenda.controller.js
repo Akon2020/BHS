@@ -37,6 +37,18 @@ const STATUTS_RDV = [
 ];
 const todayISO = () => aujourdhui();
 
+// L'application mobile installée ne connaît que les quatre premiers statuts :
+// sans `complet=1`, les nouveaux sont ramenés à leur équivalent.
+const EQUIVALENTS = { termine: "approuve", annule: "refuse" };
+const adapterStatuts = (liste, complet) =>
+  complet === "1"
+    ? liste
+    : liste.map((r) => {
+        const rdv = r.toJSON();
+        rdv.statut = EQUIVALENTS[rdv.statut] || rdv.statut;
+        return rdv;
+      });
+
 const getParametre = async () => {
   const [param] = await ParametreAgenda.findOrCreate({
     where: { idParametre: 1 },
@@ -403,9 +415,11 @@ export const getRendezVous = async (req, res, next) => {
         ],
       },
     );
-    return res
-      .status(200)
-      .json({ nombre: meta.total, ...meta, rendezVous });
+    return res.status(200).json({
+      nombre: meta.total,
+      ...meta,
+      rendezVous: adapterStatuts(rendezVous, req.query.complet),
+    });
   } catch (error) {
     console.error("Erreur récupération RDV :", error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -430,7 +444,10 @@ export const suiviRdv = async (req, res, next) => {
       ],
       order: [["date", "DESC"]],
     });
-    return res.status(200).json({ nombre: rendezVous.length, rendezVous });
+    return res.status(200).json({
+      nombre: rendezVous.length,
+      rendezVous: adapterStatuts(rendezVous, req.query.complet),
+    });
   } catch (error) {
     console.error("Erreur suivi RDV :", error);
     res.status(500).json({ message: "Erreur serveur" });

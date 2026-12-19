@@ -36,6 +36,7 @@ import notificationRouter from "./routes/notification.route.js";
 import priereRouter from "./routes/priere.route.js";
 import galerieRouter from "./routes/galerie.route.js";
 import parametreRouter from "./routes/parametre.route.js";
+import { ORIGINES } from "./config/origines.js";
 import disqueRouter from "./routes/disque.route.js";
 import securiteRouter from "./routes/securite.route.js";
 import supervisionRouter from "./routes/supervision.route.js";
@@ -76,12 +77,7 @@ app.use(bodyParser.urlencoded({ extended: true, limit: "1024mb" }));
 app.use(bodyParser.json({ limit: "1024mb" }));
 app.use(
   cors({
-    origin: [
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-      "https://burningheartihs.org",
-      "https://api.burningheartihs.org",
-    ],
+    origin: ORIGINES,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   }),

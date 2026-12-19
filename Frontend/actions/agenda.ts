@@ -36,9 +36,60 @@ export const updateParametreAgenda = async (
 
 /* ------------------------------ Créneaux ------------------------------ */
 
-export const getCreneaux = async (): Promise<GetCreneauxResponse> => {
-  const res = await api.get<GetCreneauxResponse>("/api/agenda/creneaux");
-  return res.data;
+/** Créneaux d'une période, avec leurs réservations (administration). */
+export const getCreneaux = async (
+  du: string,
+  au: string,
+): Promise<GetCreneauxResponse> => {
+  try {
+    const res = await api.get<GetCreneauxResponse>("/api/agenda/creneaux", {
+      params: { du, au },
+    });
+    return res.data;
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message || "Les créneaux n'ont pas pu être chargés",
+    );
+  }
+};
+
+export interface SerieCreneaux {
+  du: string;
+  au: string;
+  /** Jours de la semaine, dimanche = 0. */
+  jours: number[];
+  heureDebut: string;
+  heureFin: string;
+  duree: number;
+  pause: number;
+  capacite: number;
+  lieu?: string;
+}
+
+/** Ouvre des créneaux réguliers et renvoie le message de l'API. */
+export const genererCreneaux = async (
+  serie: SerieCreneaux,
+): Promise<string> => {
+  try {
+    const res = await api.post("/api/agenda/creneaux/serie", serie);
+    return res.data.message;
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message || "Les créneaux n'ont pas pu être créés",
+    );
+  }
+};
+
+/** Supprime des créneaux ; ceux déjà réservés sont conservés. */
+export const supprimerCreneaux = async (ids: number[]): Promise<string> => {
+  try {
+    const res = await api.post("/api/agenda/creneaux/supprimer", { ids });
+    return res.data.message;
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message || "La suppression a échoué",
+    );
+  }
 };
 
 export const getCreneauxDisponibles =
@@ -54,6 +105,7 @@ export const createCreneau = async (payload: {
   heureDebut: string;
   heureFin: string;
   capacite?: number;
+  lieu?: string;
 }): Promise<CreneauRdv> => {
   try {
     const res = await api.post<{ message: string; data: CreneauRdv }>(
@@ -126,7 +178,7 @@ export const getRendezVous = async (
   statut?: string,
 ): Promise<GetRendezVousResponse> => {
   const res = await api.get<GetRendezVousResponse>("/api/agenda/rendez-vous", {
-    params: statut ? { statut } : {},
+    params: { statut, complet: 1 },
   });
   return res.data;
 };
@@ -136,7 +188,7 @@ export const suiviRdv = async (
 ): Promise<GetRendezVousResponse> => {
   const res = await api.get<GetRendezVousResponse>(
     "/api/agenda/rendez-vous/suivi",
-    { params: { email } },
+    { params: { email, complet: 1 } },
   );
   return res.data;
 };

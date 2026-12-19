@@ -8,20 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import {
@@ -33,17 +25,12 @@ import {
 import type {
   CreneauRdv,
   ParametreAgenda,
-  RdvStatut,
   RendezVous,
 } from "@/types/user";
+import { BadgeStatut } from "@/components/admin/badge-statut";
 import { useParametres } from "@/contexts/parametres-context";
-
-const STATUT: Record<RdvStatut, { label: string; variant: any }> = {
-  en_attente: { label: "En attente", variant: "secondary" },
-  approuve: { label: "Approuvé", variant: "default" },
-  refuse: { label: "Refusé", variant: "destructive" },
-  reprogramme: { label: "Reprogrammé", variant: "outline" },
-};
+import { formatDateCourte } from "@/lib/media";
+import { ChoixCreneau } from "./choix-creneau";
 
 export default function RdvClient() {
   const { pages } = useParametres();
@@ -104,7 +91,7 @@ export default function RdvClient() {
         motif: form.motif.trim() || undefined,
       });
       toast({
-        title: "Demande envoyée 🙏",
+        title: "Demande envoyée",
         description:
           "Votre demande de rendez-vous est en attente de confirmation. Un email vous a été envoyé.",
       });
@@ -176,35 +163,13 @@ export default function RdvClient() {
                 </p>
               ) : (
                 <form onSubmit={handleReserve} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>
-                      Créneau <span className="text-destructive">*</span>
-                    </Label>
-                    <Select
-                      value={form.idCreneau}
-                      onValueChange={(v) =>
-                        setForm((f) => ({ ...f, idCreneau: v }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choisir un créneau" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {creneaux.map((c) => (
-                          <SelectItem
-                            key={c.idCreneau}
-                            value={String(c.idCreneau)}
-                          >
-                            {new Date(c.date).toLocaleDateString("fr-FR")} ·{" "}
-                            {c.heureDebut?.slice(0, 5)}–{c.heureFin?.slice(0, 5)}
-                            {typeof c.reste === "number"
-                              ? ` (${c.reste} place${c.reste > 1 ? "s" : ""})`
-                              : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <ChoixCreneau
+                    creneaux={creneaux}
+                    valeur={form.idCreneau}
+                    onChoisir={(idCreneau) =>
+                      setForm((f) => ({ ...f, idCreneau }))
+                    }
+                  />
                   <div className="space-y-2">
                     <Label htmlFor="nom">
                       Nom complet <span className="text-destructive">*</span>
@@ -309,7 +274,7 @@ export default function RdvClient() {
                     >
                       <div className="min-w-0">
                         <p className="font-medium">
-                          {new Date(r.date).toLocaleDateString("fr-FR")} ·{" "}
+                          {formatDateCourte(r.date)} ·{" "}
                           {r.heureDebut?.slice(0, 5)}
                         </p>
                         {r.motif && (
@@ -319,10 +284,8 @@ export default function RdvClient() {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant={STATUT[r.statut].variant}>
-                          {STATUT[r.statut].label}
-                        </Badge>
-                        {r.statut !== "refuse" && (
+                        <BadgeStatut statut={r.statut} />
+                        {!["refuse", "annule", "termine"].includes(r.statut) && (
                           <AddToCalendar
                             size="icon"
                             variant="ghost"

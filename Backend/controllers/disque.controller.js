@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 import { Op } from "sequelize";
 import slugify from "slugify";
+import { ORIGINES } from "../config/origines.js";
 import db from "../database/db.js";
 import {
   Categorie,
@@ -468,6 +469,13 @@ export const apercu = async (req, res) => {
   res.set("Content-Type", f.typeMime || "application/octet-stream");
   res.set("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(f.nomOriginal || "fichier")}`);
   res.set("X-Content-Type-Options", "nosniff");
+  // L'administration affiche l'aperçu dans une page d'un autre domaine ; une
+  // page HTML ou un SVG envoyé ne doit exécuter aucun script sur le nôtre.
+  const isole = /html|svg|xml/i.test(f.typeMime || "")
+    ? "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+    : "";
+  res.removeHeader("X-Frame-Options");
+  res.set("Content-Security-Policy", `${isole}frame-ancestors ${ORIGINES.join(" ")}`);
   return res.sendFile(absolu);
 };
 
