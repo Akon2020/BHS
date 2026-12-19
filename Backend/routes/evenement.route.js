@@ -20,6 +20,11 @@ import {
   exporterFinancesEvenement,
 } from "../controllers/evenement.controller.js";
 import {
+  getLiensAdmin,
+  getLiensPublics,
+  updateLiens,
+} from "../controllers/lienEvenement.controller.js";
+import {
   authenticationJWT,
   authorizeRoles,
   optionalAuthJWT,
@@ -151,6 +156,45 @@ evenementRouter.get(
  *         description: Événement non trouvé
  */
 evenementRouter.get("/slug/:slug", getEventBySlug);
+
+/**
+ * @swagger
+ * /api/evenements/slug/{slug}/liens:
+ *   get:
+ *     summary: Albums, récits et comptes rendus publiés d'un événement
+ *     tags: [Evenements]
+ *     parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+ *     responses:
+ *       200: { description: "{ galeries, articles, documents }" }
+ * /api/evenements/{id}/liens:
+ *   get:
+ *     summary: Contenus liés, publiés ou non (équipe)
+ *     tags: [Evenements]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+ *     responses:
+ *       200: { description: "{ galeries, articles, documents }" }
+ *   put:
+ *     summary: Remplacer les contenus liés ({ galeries, articles, recits, comptesRendus })
+ *     tags: [Evenements]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters: [{ in: path, name: id, required: true, schema: { type: integer } }]
+ *     responses:
+ *       200: { description: Contenus liés mis à jour }
+ */
+evenementRouter.get("/slug/:slug/liens", getLiensPublics);
+evenementRouter.get(
+  "/:id/liens",
+  authenticationJWT,
+  authorizeRoles("admin", "editeur"),
+  getLiensAdmin,
+);
+evenementRouter.put(
+  "/:id/liens",
+  authenticationJWT,
+  authorizeRoles("admin", "editeur"),
+  updateLiens,
+);
 
 /**
  * @swagger

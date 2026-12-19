@@ -1,5 +1,15 @@
 import slugify from "slugify";
-import { Galerie, PhotoGalerie, Utilisateur } from "../models/index.model.js";
+import {
+  Evenement,
+  Galerie,
+  PhotoGalerie,
+  Utilisateur,
+} from "../models/index.model.js";
+import {
+  filtreTexte,
+  filtreValeur,
+  listerAvecPagination,
+} from "../utils/liste.js";
 import db from "../database/db.js";
 import { deleteFile } from "../utils/deletefile.js";
 
@@ -9,6 +19,19 @@ const nombrePhotosAttr = [
   ),
   "nombrePhotos",
 ];
+
+const evenementInclus = {
+  model: Evenement,
+  as: "evenement",
+  attributes: ["idEvenement", "titre", "slug", "dateEvenement", "statut"],
+};
+
+/** Identifiant d'un événement existant, ou `null`. */
+const lireEvenement = async (valeur) => {
+  const id = Number(valeur) || null;
+  if (!id) return null;
+  return (await Evenement.findByPk(id, { attributes: ["idEvenement"] })) ? id : null;
+};
 
 const fichiersEnvoyes = (req) => req.files?.images || [];
 
@@ -72,7 +95,7 @@ export const getGalerieBySlug = async (req, res, next) => {
   try {
     const galerie = await Galerie.findOne({
       where: { slug: req.params.slug, statut: "publie" },
-      include: [{ model: PhotoGalerie, as: "photos" }],
+      include: [{ model: PhotoGalerie, as: "photos" }, evenementInclus],
       order: [
         [{ model: PhotoGalerie, as: "photos" }, "ordre", "ASC"],
         [{ model: PhotoGalerie, as: "photos" }, "idPhoto", "ASC"],
@@ -81,7 +104,12 @@ export const getGalerieBySlug = async (req, res, next) => {
     if (!galerie) {
       return res.status(404).json({ message: "Galerie introuvable" });
     }
-    return res.status(200).json({ galerie });
+    // Un événement non publié ne doit pas être révélé.
+    const donnees = galerie.toJSON();
+    if (!["publie", "termine"].includes(donnees.evenement?.statut)) {
+      donnees.evenement = null;
+    }
+    return res.status(200).json({ galerie: donnees });
   } catch (error) {
     console.error("Erreur lors de la récupération de la galerie :", error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -92,9 +120,15 @@ export const getGalerieBySlug = async (req, res, next) => {
 // Admin : tous les albums.
 export const getGaleries = async (req, res, next) => {
   try {
-    const galeries = await Galerie.findAll({
+    const { q, statut } = req.query;
+    const { lignes: galeries, meta } = await listerAvecPagination(Galerie, req.query, {
+      where: {
+        ...filtreValeur("statut", statut, ["brouillon", "publie"]),
+        ...filtreTexte(q, ["titre", "description", "lieu"]),
+      },
       attributes: { include: [nombrePhotosAttr] },
       include: [
+        evenementInclus,
         {
           model: Utilisateur,
           as: "createur",
@@ -106,7 +140,7 @@ export const getGaleries = async (req, res, next) => {
         ["createdAt", "DESC"],
       ],
     });
-    return res.status(200).json({ nombre: galeries.length, galeries });
+    return res.status(200).json({ nombre: meta.total, ...meta, galeries });
   } catch (error) {
     console.error("Erreur lors de la récupération des galeries :", error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -137,7 +171,8 @@ export const getGalerieById = async (req, res, next) => {
 export const createGalerie = async (req, res, next) => {
   const fichiers = fichiersEnvoyes(req);
   try {
-    const { titre, description, dateActivite, lieu, statut } = req.body;
+    const { titre, description, dateActivite, lieu, statut, idEvenement } =
+      req.body;
 
     if (!titre || !titre.trim()) {
       await Promise.all(fichiers.map((f) => deleteFile(f.path)));
@@ -152,6 +187,7 @@ export const createGalerie = async (req, res, next) => {
       lieu: lieu?.trim() || null,
       imageCouverture: fichiers[0]?.path || null,
       statut: statut === "publie" ? "publie" : "brouillon",
+      idEvenement: await lireEvenement(idEvenement),
       createdBy: req.user?.idUtilisateur || null,
     });
 
@@ -181,7 +217,7 @@ export const updateGalerie = async (req, res, next) => {
       return res.status(404).json({ message: "Galerie introuvable" });
     }
 
-    const { titre, description, dateActivite, lieu, statut, couverture } =
+    const { titre, description, dateActivite, lieu, statut, couverture, idEvenement } =
       req.body;
 
     if (titre !== undefined && titre.trim() && titre.trim() !== galerie.titre) {
@@ -195,6 +231,10 @@ export const updateGalerie = async (req, res, next) => {
     if (lieu !== undefined) galerie.lieu = lieu.trim() || null;
     if (statut !== undefined)
       galerie.statut = statut === "publie" ? "publie" : "brouillon";
+
+    if (idEvenement !== undefined) {
+      galerie.idEvenement = await lireEvenement(idEvenement);
+    }
 
     if (fichiers.length) {
       const dernier = await PhotoGalerie.max("ordre", {

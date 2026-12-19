@@ -1,3 +1,5 @@
+import db from "../database/db.js";
+import { filtreTexte } from "../utils/liste.js";
 import {
   Newsletter,
   NewsletterAbonne,
@@ -13,10 +15,24 @@ export const getAllNewsletters = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, statut } = req.query;
 
-    const where = statut ? { statut } : {};
+    const where = {
+      ...(statut ? { statut } : {}),
+      ...filtreTexte(req.query.q, ["titreInterne", "objetMail"]),
+    };
 
     const newsletters = await Newsletter.findAndCountAll({
       where,
+      attributes: {
+        exclude: ["contenu"],
+        include: [
+          [
+            db.literal(
+              "(SELECT COUNT(*) FROM newslettersabonnes AS n WHERE n.idNewsletter = Newsletter.idNewsletter AND n.statut = 'envoye')",
+            ),
+            "destinataires",
+          ],
+        ],
+      },
       include: [
         {
           model: Utilisateur,

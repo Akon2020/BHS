@@ -1,3 +1,4 @@
+import { filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import { MessageEnvoye, Utilisateur } from "../models/index.model.js";
 import transporter from "../config/nodemailer.js";
 import { CONTACT_EMAIL } from "../config/env.js";
@@ -78,13 +79,19 @@ export const envoyerMessage = async (req, res, next) => {
 // Lister les messages envoyés
 export const getMessagesEnvoyes = async (req, res, next) => {
   try {
-    const messages = await MessageEnvoye.findAll({
+    const { q, statut } = req.query;
+    const { lignes: messages, meta } = await listerAvecPagination(MessageEnvoye, req.query, {
+      where: {
+        ...filtreValeur("statut", statut, ["envoye", "echec"]),
+        ...filtreTexte(q, ["destinataireNom", "destinataireEmail", "sujet", "message"]),
+      },
       include: [expediteurInclude],
       order: [["createdAt", "DESC"]],
     });
 
     return res.status(200).json({
-      nombre: messages.length,
+      nombre: meta.total,
+      ...meta,
       messages,
     });
   } catch (error) {

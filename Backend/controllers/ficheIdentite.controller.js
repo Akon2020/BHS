@@ -1,3 +1,4 @@
+import { filtreTexte, listerAvecPagination } from "../utils/liste.js";
 import { EMAIL, FRONT_URL } from "../config/env.js";
 import transporter from "../config/nodemailer.js";
 import { FicheIdentite } from "../models/index.model.js";
@@ -262,12 +263,27 @@ const validateFicheIdentitePayload = (payload) => {
 
 export const getAllFichesIdentites = async (req, res, next) => {
   try {
-    const fichesIdentites = await FicheIdentite.findAll({
-      order: [["dateSoumission", "DESC"]],
-    });
+    const { q, statut } = req.query;
+    const etats = {
+      approuve: { approuve: true },
+      encours: { approuve: false, lu: true },
+      nouveau: { lu: false },
+    };
+    const { lignes: fichesIdentites, meta } = await listerAvecPagination(
+      FicheIdentite,
+      req.query,
+      {
+        where: {
+          ...(etats[statut] || {}),
+          ...filtreTexte(q, ["nom", "postnom", "prenom", "email", "tel"]),
+        },
+        order: [["dateSoumission", "DESC"]],
+      },
+    );
 
     return res.status(200).json({
-      nombre: fichesIdentites.length,
+      nombre: meta.total,
+      ...meta,
       fichesIdentites,
     });
   } catch (error) {

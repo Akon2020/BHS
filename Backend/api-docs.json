@@ -203,6 +203,42 @@
         }
       }
     },
+    "/api/agenda/creneaux/serie": {
+      "post": {
+        "summary": "Générer des créneaux sur une période ({ du, au, jours, heureDebut, heureFin, duree, pause, capacite, lieu })",
+        "tags": [
+          "Agenda"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Créneaux créés"
+          }
+        }
+      }
+    },
+    "/api/agenda/creneaux/supprimer": {
+      "post": {
+        "summary": "Supprimer plusieurs créneaux libres ({ ids })",
+        "tags": [
+          "Agenda"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Créneaux supprimés"
+          }
+        }
+      }
+    },
     "/api/agenda/rendez-vous": {
       "post": {
         "summary": "Réserver un créneau (public)",
@@ -1655,6 +1691,330 @@
         }
       }
     },
+    "/api/disque": {
+      "get": {
+        "summary": "Contenu d'un dossier ou d'une vue",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "vue",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dossier",
+                "recents",
+                "favoris",
+                "publies",
+                "corbeille"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "dossier",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "pdf",
+                "document",
+                "archive"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "tri",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "nom",
+                "date",
+                "taille"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ chemin, dossiers, fichiers, total, page, pages }"
+          }
+        }
+      }
+    },
+    "/api/disque/dossiers": {
+      "post": {
+        "summary": "Créer un dossier",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Dossier créé"
+          },
+          "409": {
+            "description": "Nom déjà utilisé"
+          }
+        }
+      }
+    },
+    "/api/disque/dossiers/{id}": {
+      "patch": {
+        "summary": "Renommer un dossier ou changer sa couleur",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dossier modifié"
+          }
+        }
+      }
+    },
+    "/api/disque/fichiers": {
+      "post": {
+        "summary": "Envoyer des fichiers (100 Mo max, 50 par envoi)",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "idDossier": {
+                    "type": "integer"
+                  },
+                  "disque": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fichiers ajoutés"
+          }
+        }
+      }
+    },
+    "/api/disque/fichiers/{id}": {
+      "patch": {
+        "summary": "Renommer, mettre en favori, publier, lier à un événement",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier mis à jour"
+          }
+        }
+      }
+    },
+    "/api/disque/fichiers/{id}/apercu/{index}": {
+      "get": {
+        "summary": "Afficher un fichier dans le navigateur",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "index",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contenu du fichier"
+          }
+        }
+      }
+    },
+    "/api/disque/deplacer": {
+      "post": {
+        "summary": "Déplacer des éléments ({ dossiers, fichiers, destination })",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éléments déplacés"
+          }
+        }
+      }
+    },
+    "/api/disque/dupliquer": {
+      "post": {
+        "summary": "Copier des fichiers",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Copie créée"
+          }
+        }
+      }
+    },
+    "/api/disque/corbeille": {
+      "post": {
+        "summary": "Placer des éléments dans la corbeille",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Placé dans la corbeille"
+          }
+        }
+      }
+    },
+    "/api/disque/restaurer": {
+      "post": {
+        "summary": "Restaurer des éléments de la corbeille",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éléments restaurés"
+          }
+        }
+      }
+    },
+    "/api/disque/supprimer": {
+      "post": {
+        "summary": "Supprimer définitivement depuis la corbeille (admin)",
+        "tags": [
+          "Disque"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suppression définitive"
+          }
+        }
+      }
+    },
     "/api/dons": {
       "post": {
         "summary": "Enregistrer une intention de don (public)",
@@ -2144,6 +2504,83 @@
           },
           "404": {
             "description": "Événement non trouvé"
+          }
+        }
+      }
+    },
+    "/api/evenements/slug/{slug}/liens": {
+      "get": {
+        "summary": "Albums, récits et comptes rendus publiés d'un événement",
+        "tags": [
+          "Evenements"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ galeries, articles, documents }"
+          }
+        }
+      }
+    },
+    "/api/evenements/{id}/liens": {
+      "get": {
+        "summary": "Contenus liés, publiés ou non (équipe)",
+        "tags": [
+          "Evenements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ galeries, articles, documents }"
+          }
+        }
+      },
+      "put": {
+        "summary": "Remplacer les contenus liés ({ galeries, articles, recits, comptesRendus })",
+        "tags": [
+          "Evenements"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contenus liés mis à jour"
           }
         }
       }
@@ -3689,6 +4126,177 @@
         }
       }
     },
+    "/api/parametres/public": {
+      "get": {
+        "summary": "Réglages publics du site (sections modifiées uniquement)",
+        "tags": [
+          "Parametres"
+        ],
+        "responses": {
+          "200": {
+            "description": "{ parametres: { section: valeurs } }"
+          }
+        }
+      }
+    },
+    "/api/parametres/listes": {
+      "get": {
+        "summary": "Listes utilisées dans les formulaires (groupes d'anniversaire)",
+        "tags": [
+          "Parametres"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ listes }"
+          }
+        }
+      }
+    },
+    "/api/parametres": {
+      "get": {
+        "summary": "Tous les réglages, sans les secrets (admin)",
+        "tags": [
+          "Parametres"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ parametres, prives }"
+          }
+        }
+      }
+    },
+    "/api/parametres/image": {
+      "post": {
+        "summary": "Envoyer une image du site (logo, carrousel, page)",
+        "tags": [
+          "Parametres"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "site": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{ chemin }"
+          }
+        }
+      }
+    },
+    "/api/parametres/email/test": {
+      "post": {
+        "summary": "Envoyer un email de test à l'administrateur connecté",
+        "tags": [
+          "Parametres"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email envoyé"
+          },
+          "502": {
+            "description": "Configuration refusée par le serveur email"
+          }
+        }
+      }
+    },
+    "/api/parametres/{section}": {
+      "put": {
+        "summary": "Enregistrer une section",
+        "tags": [
+          "Parametres"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "valeurs": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Section enregistrée"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Rétablir les valeurs d'origine d'une section",
+        "tags": [
+          "Parametres"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Valeurs d'origine rétablies"
+          }
+        }
+      }
+    },
     "/api/pointages/profils": {
       "get": {
         "summary": "Lister les profils de pointage",
@@ -4289,6 +4897,82 @@
         }
       }
     },
+    "/api/rapports": {
+      "get": {
+        "summary": "Rapports disponibles pour le compte connecté",
+        "tags": [
+          "Rapports"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ rapports }"
+          }
+        }
+      }
+    },
+    "/api/rapports/{cle}": {
+      "get": {
+        "summary": "Aperçu (JSON) ou fichier d'un rapport",
+        "tags": [
+          "Rapports"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cle",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pdf",
+                "xlsx"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "debut",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fin",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aperçu ou fichier"
+          },
+          "404": {
+            "description": "Rapport inconnu"
+          }
+        }
+      }
+    },
     "/api/recherche": {
       "get": {
         "summary": "Recherche globale (blogs publiés, événements publiés, fichiers publics)",
@@ -4308,6 +4992,308 @@
         "responses": {
           "200": {
             "description": "Résultats groupés (blogs, evenements, fichiers)"
+          }
+        }
+      }
+    },
+    "/api/recherche/admin": {
+      "get": {
+        "summary": "Recherche dans toute l'administration, selon les droits du compte",
+        "tags": [
+          "Recherche"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ groupes: [{ libelle, icone, resultats }] }"
+          }
+        }
+      }
+    },
+    "/api/securite/connexions": {
+      "get": {
+        "summary": "Connexions réussies et refusées",
+        "tags": [
+          "Securite"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "resultat",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "reussie",
+                "echec"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ connexions, total, page, pages }"
+          }
+        }
+      }
+    },
+    "/api/securite/journal": {
+      "get": {
+        "summary": "Actions effectuées dans l'administration",
+        "tags": [
+          "Securite"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ journal, total, page, pages }"
+          }
+        }
+      }
+    },
+    "/api/securite/bannissements": {
+      "get": {
+        "summary": "Accès bloqués (IP, pays, comptes)",
+        "tags": [
+          "Securite"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ bannissements, moi, total, page, pages }"
+          }
+        }
+      },
+      "post": {
+        "summary": "Bloquer un accès ({ type, valeur, motif, dureeMinutes })",
+        "tags": [
+          "Securite"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Accès bloqué"
+          },
+          "400": {
+            "description": "Cible invalide ou soi-même"
+          }
+        }
+      }
+    },
+    "/api/securite/bannissements/{id}": {
+      "delete": {
+        "summary": "Rétablir un accès",
+        "tags": [
+          "Securite"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Accès rétabli"
+          }
+        }
+      }
+    },
+    "/api/statistiques/{section}": {
+      "get": {
+        "summary": "Cartes de synthèse d'une section de l'administration",
+        "tags": [
+          "Dashboard"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "section",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ cartes: [{ label, valeur, icone, ton, detail }] }"
+          },
+          "403": {
+            "description": "Rôle insuffisant"
+          }
+        }
+      }
+    },
+    "/api/supervision/visite": {
+      "post": {
+        "summary": "Enregistrer une page vue ({ chemin, titre, provenance })",
+        "tags": [
+          "Supervision"
+        ],
+        "responses": {
+          "204": {
+            "description": "Reçue"
+          }
+        }
+      }
+    },
+    "/api/supervision/visites": {
+      "get": {
+        "summary": "Fréquentation du site (admin)",
+        "tags": [
+          "Supervision"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "jours",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                7,
+                30,
+                90,
+                365
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totaux",
+            "évolution": null,
+            "pages": null,
+            "pays": null,
+            "appareils": null,
+            "provenances": null
+          }
+        }
+      }
+    },
+    "/api/supervision/sante": {
+      "get": {
+        "summary": "État de l'API, de la base et du serveur (admin)",
+        "tags": [
+          "Supervision"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "État du système"
+          }
+        }
+      }
+    },
+    "/api/supervision/erreurs": {
+      "get": {
+        "summary": "Erreurs de l'API regroupées (admin)",
+        "tags": [
+          "Supervision"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ erreurs, total, page, pages }"
+          }
+        }
+      }
+    },
+    "/api/supervision/erreurs/{id}": {
+      "patch": {
+        "summary": "Marquer une erreur comme résolue ({ resolue })",
+        "tags": [
+          "Supervision"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erreur mise à jour"
           }
         }
       }
@@ -4541,6 +5527,62 @@
         "responses": {
           "200": {
             "description": "Liste des témoignages publiés"
+          }
+        }
+      },
+      "post": {
+        "summary": "Déposer un témoignage (public, publié après relecture)",
+        "tags": [
+          "Temoignages"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "auteur",
+                  "contenu",
+                  "accord"
+                ],
+                "properties": {
+                  "auteur": {
+                    "type": "string",
+                    "maxLength": 150
+                  },
+                  "fonction": {
+                    "type": "string",
+                    "maxLength": 150
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "contenu": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 2000
+                  },
+                  "accord": {
+                    "type": "boolean"
+                  },
+                  "photo": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Image, 5 Mo maximum"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Témoignage transmis"
+          },
+          "400": {
+            "description": "Données invalides"
           }
         }
       }
@@ -4976,6 +6018,10 @@
       "description": "Enregistrement des dispositifs mobiles pour les notifications push"
     },
     {
+      "name": "Disque",
+      "description": "Gestionnaire de fichiers (dossiers, favoris, corbeille)"
+    },
+    {
       "name": "Dons",
       "description": "Intentions de don (formulaire public + suivi admin)"
     },
@@ -5012,16 +6058,28 @@
       "description": "Centre de notifications in-app et préférences par catégorie"
     },
     {
+      "name": "Parametres",
+      "description": "Réglages et contenus du site modifiables dans l'administration"
+    },
+    {
       "name": "Pointage",
       "description": "Gestion du temps passé au bureau (profils, présences, statistiques, export PDF)"
     },
     {
-      "name": "Prieres",
-      "description": "Table de prière — intentions du jour et demandes des visiteurs"
+      "name": "Rapports",
+      "description": "Rapports exportables en PDF et en Excel"
     },
     {
       "name": "Recherche",
       "description": "Recherche globale publique (blogs, événements, fichiers)"
+    },
+    {
+      "name": "Securite",
+      "description": "Connexions, bannissements et journal d'activité (admin)"
+    },
+    {
+      "name": "Supervision",
+      "description": "Visites du site et santé du système"
     },
     {
       "name": "Taches",

@@ -35,9 +35,26 @@ import dispositifRouter from "./routes/dispositif.route.js";
 import notificationRouter from "./routes/notification.route.js";
 import priereRouter from "./routes/priere.route.js";
 import galerieRouter from "./routes/galerie.route.js";
+import parametreRouter from "./routes/parametre.route.js";
+import disqueRouter from "./routes/disque.route.js";
+import securiteRouter from "./routes/securite.route.js";
+import supervisionRouter from "./routes/supervision.route.js";
+import statistiqueRouter from "./routes/statistique.route.js";
+import rapportRouter from "./routes/rapport.route.js";
+import { proteger } from "./controllers/disque.controller.js";
+import { filtrerBannis } from "./services/securite.service.js";
+import {
+  journaliser,
+  mesurerRequetes,
+} from "./services/supervision.service.js";
+import { chargerParametres } from "./services/parametres.service.js";
 import { startScheduler } from "./utils/scheduler.js";
 
 const app = express();
+
+// Derrière le proxy de l'hébergeur, l'adresse du visiteur est dans
+// X-Forwarded-For : on ne fait confiance qu'au dernier intermédiaire.
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
 
 // Sécurité des en-têtes HTTP.
 // - CSP désactivée (sinon casse l'UI Swagger /api-docs).
@@ -51,6 +68,8 @@ app.use(
   }),
 );
 
+// Documents du gestionnaire de fichiers : seuls ceux publiés sont servis.
+app.use("/uploads/disque", proteger);
 app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 app.use(logger("dev"));
 app.use(cookieParser());
@@ -70,6 +89,10 @@ app.use(
     credentials: true,
   }),
 );
+
+app.use(filtrerBannis);
+app.use(mesurerRequetes);
+app.use(journaliser);
 
 setupSwagger(app);
 
@@ -105,6 +128,12 @@ app.use("/api/dispositifs", dispositifRouter);
 app.use("/api/notifications", notificationRouter);
 app.use("/api/prieres", priereRouter);
 app.use("/api/galeries", galerieRouter);
+app.use("/api/parametres", parametreRouter);
+app.use("/api/disque", disqueRouter);
+app.use("/api/securite", securiteRouter);
+app.use("/api/supervision", supervisionRouter);
+app.use("/api/statistiques", statistiqueRouter);
+app.use("/api/rapports", rapportRouter);
 
 app.get("/error", errorLogs);
 app.use(errorMiddleware);
@@ -115,6 +144,7 @@ app.listen(PORT, async (err) => {
   } else {
     try {
       await syncModels();
+      await chargerParametres();
       startScheduler();
       console.log(`Le serveur est lancé au http://localhost:${PORT}/`);
       console.log(`Documentation Swagger sur ${HOST_URL}/api-docs/`);

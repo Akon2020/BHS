@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  deposerTemoignage,
   getTemoignages,
   getTemoignagesPublic,
   getTemoignageById,
@@ -11,7 +12,7 @@ import {
   authenticationJWT,
   authorizeRoles,
 } from "../middlewares/auth.middleware.js";
-import upload from "../middlewares/upload.middleware.js";
+import upload, { uploadImageUnique } from "../middlewares/upload.middleware.js";
 import { normalizeUploadPaths } from "../utils/normalizeUploadPaths.js";
 
 /**
@@ -33,6 +34,37 @@ const temoignageRouter = Router();
  *       200: { description: Liste des témoignages publiés }
  */
 temoignageRouter.get("/public", getTemoignagesPublic);
+
+/**
+ * @swagger
+ * /api/temoignages/public:
+ *   post:
+ *     summary: Déposer un témoignage (public, publié après relecture)
+ *     tags: [Temoignages]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [auteur, contenu, accord]
+ *             properties:
+ *               auteur: { type: string, maxLength: 150 }
+ *               fonction: { type: string, maxLength: 150 }
+ *               email: { type: string, format: email }
+ *               contenu: { type: string, minLength: 20, maxLength: 2000 }
+ *               accord: { type: boolean }
+ *               photo: { type: string, format: binary, description: "Image, 5 Mo maximum" }
+ *     responses:
+ *       201: { description: Témoignage transmis }
+ *       400: { description: Données invalides }
+ */
+temoignageRouter.post(
+  "/public",
+  uploadImageUnique("photo", 5),
+  normalizeUploadPaths,
+  deposerTemoignage,
+);
 
 /**
  * @swagger

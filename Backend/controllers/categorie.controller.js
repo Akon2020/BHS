@@ -1,10 +1,35 @@
+import db from "../database/db.js";
+import { filtreTexte, listerAvecPagination } from "../utils/liste.js";
 import slugify from "slugify";
 import { Categorie } from "../models/index.model.js";
 
 export const getAllCategories = async (req, res, next) => {
   try {
-    const categories = await Categorie.findAll({ order: [["nomCategorie", "ASC"]] });
-    return res.status(200).json({ total: categories.length, categories });
+    const { lignes: categories, meta } = await listerAvecPagination(
+      Categorie,
+      req.query,
+      {
+        where: filtreTexte(req.query.q, ["nomCategorie", "slug"]),
+        attributes: {
+          include: [
+            [
+              db.literal(
+                "(SELECT COUNT(*) FROM blogs AS b WHERE b.idCategorie = Categorie.idCategorie)",
+              ),
+              "nombreArticles",
+            ],
+            [
+              db.literal(
+                "(SELECT COUNT(*) FROM fichiers AS f WHERE f.idCategorie = Categorie.idCategorie AND f.supprimeLe IS NULL)",
+              ),
+              "nombreFichiers",
+            ],
+          ],
+        },
+        order: [["nomCategorie", "ASC"]],
+      },
+    );
+    return res.status(200).json({ ...meta, categories });
   } catch (error) {
     res.status(500).json({ message: "Erreur serveur" });
     next(error);

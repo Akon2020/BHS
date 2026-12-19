@@ -1,3 +1,4 @@
+import { filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import { EMAIL, FRONT_URL, CONTACT_EMAIL } from "../config/env.js";
 import transporter from "../config/nodemailer.js";
 import { valideEmail } from "../middlewares/email.middleware.js";
@@ -11,12 +12,18 @@ import { notifierParEmail } from "../utils/notification.service.js";
 
 export const getAllContacts = async (req, res, next) => {
   try {
-    const contacts = await Contact.findAll({
+    const { q, statut, repondu } = req.query;
+    const { lignes: contacts, meta } = await listerAvecPagination(Contact, req.query, {
+      where: {
+        ...filtreValeur("statut", statut, ["nouveau", "lu", "traite", "archive"]),
+        ...(repondu === "oui" || repondu === "non" ? { repondu: repondu === "oui" } : {}),
+        ...filtreTexte(q, ["nomComplet", "email", "sujet", "message"]),
+      },
       order: [["createdAt", "DESC"]],
     });
     return res
       .status(200)
-      .json({ nombre: contacts.length, contactsInfo: contacts });
+      .json({ nombre: meta.total, ...meta, contactsInfo: contacts });
   } catch (error) {
     res.status(500).json({ message: "Erreur serveur" });
     next(error);

@@ -1,10 +1,18 @@
+import { filtreTexte, listerAvecPagination } from "../utils/liste.js";
 import { Equipe } from "../models/index.model.js";
 import { Op } from "sequelize";
 
 export const getAllEquipes = async (req, res, next) => {
   try {
-    const equipes = await Equipe.findAll({ order: [["ordre", "ASC"]] });
-    return res.status(200).json({ total: equipes.length, equipes });
+    const { q, actif } = req.query;
+    const { lignes: equipes, meta } = await listerAvecPagination(Equipe, req.query, {
+      where: {
+        ...(actif === "oui" || actif === "non" ? { actif: actif === "oui" } : {}),
+        ...filtreTexte(q, ["nomComplet", "fonction"]),
+      },
+      order: [["ordre", "ASC"]],
+    });
+    return res.status(200).json({ ...meta, equipes });
   } catch (error) {
     res.status(500).json({ message: "Erreur serveur" });
     next(error);

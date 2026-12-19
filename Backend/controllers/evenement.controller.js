@@ -1,3 +1,5 @@
+import db from "../database/db.js";
+import { filtreTexte } from "../utils/liste.js";
 import { Op, fn, col } from "sequelize";
 import slugify from "slugify";
 import {
@@ -124,6 +126,14 @@ export const getAllEvents = async (req, res, next) => {
   }
 };
 
+// Nombre réel d'inscriptions non annulées.
+const compteInscrits = [
+  db.literal(
+    "(SELECT COUNT(*) FROM inscriptionsevenements AS i WHERE i.idEvenement = Evenement.idEvenement AND i.statut <> 'annule')",
+  ),
+  "nombreInscrits",
+];
+
 export const getAllEventsAdmin = async (req, res, next) => {
   try {
     const { statut, q, startDate, endDate, limit = 20, page = 1 } = req.query;
@@ -135,12 +145,7 @@ export const getAllEventsAdmin = async (req, res, next) => {
         ...(startDate && { [Op.gte]: startDate }),
         ...(endDate && { [Op.lte]: endDate }),
       };
-    if (q)
-      filters[Op.or] = [
-        { titre: { [Op.iLike]: `%${q}%` } },
-        { description: { [Op.iLike]: `%${q}%` } },
-        { lieu: { [Op.iLike]: `%${q}%` } },
-      ];
+    Object.assign(filters, filtreTexte(q, ["titre", "description", "lieu"]));
 
     const { count, rows: events } = await Evenement.findAndCountAll({
       where: filters,
@@ -151,14 +156,21 @@ export const getAllEventsAdmin = async (req, res, next) => {
           attributes: ["idUtilisateur", "nomComplet", "email"],
         },
       ],
-      order: [["createdAt", "DESC"]],
+      attributes: { include: [compteInscrits] },
+      order: [["dateEvenement", "DESC"]],
       limit: +limit,
       offset: (+page - 1) * +limit,
     });
 
     res
       .status(200)
-      .json({ total: count, page: +page, pageSize: +limit, events });
+      .json({
+        total: count,
+        page: +page,
+        pages: Math.max(Math.ceil(count / +limit), 1),
+        pageSize: +limit,
+        events,
+      });
   } catch (error) {
     next(error);
   }

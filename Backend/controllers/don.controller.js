@@ -1,3 +1,4 @@
+import { filtrePeriode, filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import { Don } from "../models/index.model.js";
 import transporter from "../config/nodemailer.js";
 import { CONTACT_EMAIL, EMAIL } from "../config/env.js";
@@ -61,8 +62,17 @@ export const createDon = async (req, res, next) => {
 
 export const getDons = async (req, res, next) => {
   try {
-    const dons = await Don.findAll({ order: [["createdAt", "DESC"]] });
-    return res.status(200).json({ nombre: dons.length, dons });
+    const { q, statut, moyen, debut, fin } = req.query;
+    const { lignes: dons, meta } = await listerAvecPagination(Don, req.query, {
+      where: {
+        ...filtreValeur("statut", statut, ["annonce", "confirme"]),
+        ...filtreValeur("moyen", moyen, ["carte", "virement", "mobile"]),
+        ...filtrePeriode("createdAt", debut, fin),
+        ...filtreTexte(q, ["nom", "email", "message"]),
+      },
+      order: [["createdAt", "DESC"]],
+    });
+    return res.status(200).json({ nombre: meta.total, ...meta, dons });
   } catch (error) {
     console.error("Erreur lors de la récupération des dons :", error);
     res.status(500).json({ message: "Erreur serveur" });

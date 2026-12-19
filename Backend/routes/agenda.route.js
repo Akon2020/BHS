@@ -5,6 +5,8 @@ import {
   getCreneaux,
   getCreneauxDisponibles,
   createCreneau,
+  genererCreneaux,
+  supprimerCreneaux,
   updateCreneau,
   deleteCreneau,
   reserverRdv,
@@ -52,6 +54,26 @@ agendaRouter.put("/parametre", ...admin, updateParametreAgenda);
 agendaRouter.get("/creneaux/disponibles", getCreneauxDisponibles);
 agendaRouter.get("/creneaux", ...admin, getCreneaux);
 agendaRouter.post("/creneaux", ...admin, createCreneau);
+
+/**
+ * @swagger
+ * /api/agenda/creneaux/serie:
+ *   post:
+ *     summary: Générer des créneaux sur une période ({ du, au, jours, heureDebut, heureFin, duree, pause, capacite, lieu })
+ *     tags: [Agenda]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       201: { description: Créneaux créés }
+ * /api/agenda/creneaux/supprimer:
+ *   post:
+ *     summary: Supprimer plusieurs créneaux libres ({ ids })
+ *     tags: [Agenda]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200: { description: Créneaux supprimés }
+ */
+agendaRouter.post("/creneaux/serie", ...admin, genererCreneaux);
+agendaRouter.post("/creneaux/supprimer", ...admin, supprimerCreneaux);
 agendaRouter.put("/creneaux/:id", ...admin, updateCreneau);
 agendaRouter.delete("/creneaux/:id", ...admin, deleteCreneau);
 

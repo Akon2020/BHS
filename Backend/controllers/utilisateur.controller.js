@@ -1,3 +1,4 @@
+import { filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import {
   Utilisateur,
   Blog,
@@ -15,10 +16,20 @@ import { deleteFile } from "../utils/deletefile.js";
 
 export const getAllUtilisateurs = async (req, res, next) => {
   try {
-    const users = await Utilisateur.findAll();
-    const usersWithoutPassword = users.map(getUserWithoutPassword);
+    const { q, role, activite } = req.query;
+    const { lignes, meta } = await listerAvecPagination(Utilisateur, req.query, {
+      where: {
+        ...filtreValeur("role", role, ["admin", "editeur", "membre"]),
+        ...(activite === "actif" ? { derniereConnexion: { [Op.ne]: null } } : {}),
+        ...(activite === "jamais" ? { derniereConnexion: null } : {}),
+        ...filtreTexte(q, ["nomComplet", "email"]),
+      },
+      order: [["createdAt", "DESC"]],
+    });
+    const usersWithoutPassword = lignes.map(getUserWithoutPassword);
     return res.status(200).json({
-      nombre: usersWithoutPassword.length,
+      nombre: meta.total,
+      ...meta,
       usersInfo: usersWithoutPassword,
     });
   } catch (error) {

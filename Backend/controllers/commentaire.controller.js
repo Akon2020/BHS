@@ -1,3 +1,4 @@
+import { filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import { Commentaire, Utilisateur, Blog } from "../models/index.model.js";
 import {
   notifierUtilisateurs,
@@ -30,8 +31,14 @@ const notifierReponseParent = async (reponse) => {
 
 export const getAllCommentaires = async (req, res, next) => {
   try {
-    const commentaires = await Commentaire.findAll({
+    const { q, statut } = req.query;
+    const { lignes: commentaires, meta } = await listerAvecPagination(Commentaire, req.query, {
+      where: {
+        ...filtreValeur("statut", statut, ["attente", "approuve", "rejete", "spam"]),
+        ...filtreTexte(q, ["nomComplet", "email", "contenu"]),
+      },
       include: [
+        { model: Blog, as: "blog", attributes: ["idBlog", "titre", "slug"] },
         {
           model: Utilisateur,
           as: "utilisateur",
@@ -42,7 +49,7 @@ export const getAllCommentaires = async (req, res, next) => {
       order: [["dateCommentaire", "DESC"]],
     });
 
-    return res.status(200).json({ total: commentaires.length, commentaires });
+    return res.status(200).json({ ...meta, commentaires });
   } catch (error) {
     res.status(500).json({ message: "Erreur serveur" });
     next(error);
@@ -163,7 +170,11 @@ export const createCommentaire = async (req, res, next) => {
 export const modererCommentaire = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { statut, modereBy } = req.body;
+    // "refuse" : ancien libellé encore envoyé par certains clients.
+    const statut = req.body.statut === "refuse" ? "rejete" : req.body.statut;
+    if (!["attente", "approuve", "rejete", "spam"].includes(statut)) {
+      return res.status(400).json({ message: "Statut invalide" });
+    }
 
     const commentaire = await Commentaire.findByPk(id);
     if (!commentaire)
@@ -171,7 +182,8 @@ export const modererCommentaire = async (req, res, next) => {
 
     const etaitApprouve = commentaire.statut === "approuve";
     commentaire.statut = statut;
-    commentaire.modereBy = modereBy;
+    commentaire.modereBy = req.user?.idUtilisateur || null;
+    commentaire.dateModeration = new Date();
     await commentaire.save();
 
     // Push (additif) : à l'approbation d'une réponse, on prévient l'auteur du parent.

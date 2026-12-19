@@ -54,6 +54,7 @@ export const rechercheGlobale = async (req, res, next) => {
       Fichier.findAll({
         where: {
           statut: "publie",
+          supprimeLe: null,
           [Op.or]: [{ nomReference: like }, { description: like }],
         },
         attributes: ["idFichier", "nomReference", "slug", "description"],

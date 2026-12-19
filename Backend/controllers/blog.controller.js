@@ -1,3 +1,4 @@
+import { filtreTexte } from "../utils/liste.js";
 import slugify from "slugify";
 import {
   Blog,
@@ -13,7 +14,7 @@ export const getAllBlogs = async (req, res, next) => {
     const { page = 1, limit = 10, statut, categorie } = req.query;
     const offset = (page - 1) * limit;
 
-    const whereClause = {};
+    const whereClause = filtreTexte(req.query.q, ["titre", "extrait", "tags"]);
     if (statut) whereClause.statut = statut;
     if (categorie) whereClause.idCategorie = categorie;
 
@@ -29,6 +30,7 @@ export const getAllBlogs = async (req, res, next) => {
         { model: Commentaire, as: "commentaires", required: false },
       ],
       order: [["createdAt", "DESC"]],
+      distinct: true,
       limit: parseInt(limit),
       offset: parseInt(offset),
     });
@@ -36,6 +38,8 @@ export const getAllBlogs = async (req, res, next) => {
     return res.status(200).json({
       nombre: blogs.count,
       page: parseInt(page),
+      total: blogs.count,
+      pages: Math.max(Math.ceil(blogs.count / limit), 1),
       totalPages: Math.ceil(blogs.count / limit),
       blogs: blogs.rows,
     });

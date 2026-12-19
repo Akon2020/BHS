@@ -1,15 +1,21 @@
+import { filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import { EMAIL, FRONT_URL } from "../config/env.js";
 import transporter from "../config/nodemailer.js";
 import { valideEmail } from "../middlewares/email.middleware.js";
 import { Abonne, NewsletterAbonne, Newsletter } from "../models/index.model.js";
 import { newsletterSubscriptionConfirmationTemplate } from "../utils/email.template.js";
 
-export const getAllAbonnes = async (_, res, next) => {
+export const getAllAbonnes = async (req, res, next) => {
   try {
-    const abonnes = await Abonne.findAll({
+    const { q, statut } = req.query;
+    const { lignes: abonnes, meta } = await listerAvecPagination(Abonne, req.query, {
+      where: {
+        ...filtreValeur("statut", statut, ["actif", "inactif", "desabonne"]),
+        ...filtreTexte(q, ["nomComplet", "email"]),
+      },
       order: [["dateAbonnement", "DESC"]],
     });
-    return res.status(200).json({ nombre: abonnes.length, abonnes });
+    return res.status(200).json({ nombre: meta.total, ...meta, abonnes });
   } catch (error) {
     res.status(500).json({ message: "Erreur serveur" });
     next(error);
