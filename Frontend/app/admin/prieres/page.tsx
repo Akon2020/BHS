@@ -1,23 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Archive,
   ArchiveRestore,
+  Cake,
   CalendarCheck,
   Flame,
   Globe,
-  Loader2,
   Lock,
-  Mail,
   Plus,
-  Search,
   Trash2,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -29,575 +25,355 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import DeleteConfirmationModal from "@/components/modals/delete-confirmation-modal";
-import { toast } from "@/components/ui/use-toast";
 import {
   createIntentionEquipe,
   deleteDemandePriere,
-  getDemandesPriere,
   updateDemandePriere,
 } from "@/actions/priere";
+import { BadgeStatut, Pastille } from "@/components/admin/badge-statut";
+import { BoutonExport } from "@/components/admin/bouton-export";
+import { BoutonIcone } from "@/components/admin/bouton-icone";
+import { ListeAdmin } from "@/components/admin/liste-admin";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
+import { useGestionListe } from "@/hooks/useGestionListe";
+import { aujourdhuiBukavu } from "@/lib/dates";
 import { formatDateCourte, formatDateLongue } from "@/lib/media";
 import { cn } from "@/lib/utils";
-import type { DemandePriere, DemandePriereStatut } from "@/types/user";
+import type { DemandePriere } from "@/types/user";
 
-type Filtre = DemandePriereStatut | "aujourdhui" | "toutes";
-
-const FILTRES: { valeur: Filtre; label: string }[] = [
-  { valeur: "nouvelle", label: "Nouvelles" },
-  { valeur: "aujourdhui", label: "Aujourd'hui" },
-  { valeur: "validee", label: "Planifiées" },
-  { valeur: "archivee", label: "Archivées" },
-  { valeur: "toutes", label: "Toutes" },
-];
-
-const STATUT_LABEL: Record<DemandePriereStatut, string> = {
-  nouvelle: "Nouvelle",
-  validee: "Planifiée",
-  archivee: "Archivée",
+const auteur = (d: DemandePriere) => {
+  if (d.idAnniversaire) return "Anniversaire";
+  return d.source === "equipe" ? "Intention de l'équipe" : d.prenom || "Anonyme";
 };
 
-// Date du jour à Bukavu, alignée sur le backend.
-const aujourdhuiLocal = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lubumbashi" }).format(
-    new Date(),
-  );
-
 export default function PrieresAdminPage() {
-  const [demandes, setDemandes] = useState<DemandePriere[]>([]);
-  const [parStatut, setParStatut] = useState<Record<DemandePriereStatut, number>>(
-    { nouvelle: 0, validee: 0, archivee: 0 },
-  );
-  const [aujourdhui, setAujourdhui] = useState(aujourdhuiLocal());
-  const [filtre, setFiltre] = useState<Filtre>("nouvelle");
-  const [recherche, setRecherche] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  // Planification
+  const aujourdhui = aujourdhuiBukavu();
   const [aPlanifier, setAPlanifier] = useState<DemandePriere | null>(null);
-  const [planif, setPlanif] = useState({
-    datePriere: "",
-    intentionPublique: "",
-    prenom: "",
+  const [planif, setPlanif] = useState({ date: "", texte: "", prenom: "" });
+  const [ajout, setAjout] = useState<{ intention: string; date: string } | null>(
+    null,
+  );
+  const [envoi, setEnvoi] = useState(false);
+  const liste = useGestionListe<DemandePriere>({
+    titre: "Supprimer cette intention ?",
+    description: () => "Elle sera définitivement supprimée.",
+    supprimer: (d) => deleteDemandePriere(d.idDemandePriere),
+    succes: "Intention supprimée",
   });
-  const [saving, setSaving] = useState(false);
-
-  // Intention de l'équipe
-  const [ajoutOuvert, setAjoutOuvert] = useState(false);
-  const [ajout, setAjout] = useState({ intention: "", datePriere: "" });
-
-  const [aSupprimer, setASupprimer] = useState<DemandePriere | null>(null);
-
-  const charger = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await getDemandesPriere({
-        statut:
-          filtre === "aujourdhui" || filtre === "toutes" ? undefined : filtre,
-        date: filtre === "aujourdhui" ? aujourdhuiLocal() : undefined,
-        q: recherche.trim() || undefined,
-      });
-      setDemandes(res.demandes);
-      setParStatut(res.parStatut);
-      setAujourdhui(res.aujourdhui);
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Chargement impossible.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, [filtre, recherche]);
-
-  useEffect(() => {
-    const t = setTimeout(charger, recherche ? 300 : 0);
-    return () => clearTimeout(t);
-  }, [charger, recherche]);
 
   const ouvrirPlanif = (d: DemandePriere) => {
-    setAPlanifier(d);
     setPlanif({
-      datePriere: d.datePriere || aujourdhui,
-      intentionPublique: d.intentionPublique || "",
+      date: d.datePriere || aujourdhui,
+      texte: d.intentionPublique || "",
       prenom: d.prenom || "",
     });
+    setAPlanifier(d);
   };
 
-  const enregistrerPlanif = async () => {
+  const planifier = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!aPlanifier) return;
-    if (!planif.datePriere) {
-      toast({
-        variant: "destructive",
-        title: "Date requise",
-        description: "Choisissez le jour où cette intention sera portée.",
-      });
-      return;
-    }
-    try {
-      setSaving(true);
-      await updateDemandePriere(aPlanifier.idDemandePriere, {
-        statut: "validee",
-        datePriere: planif.datePriere,
-        intentionPublique: planif.intentionPublique.trim() || null,
-        prenom: planif.prenom.trim() || null,
-      });
-      toast({
-        title: "Intention planifiée",
-        description: formatDateLongue(planif.datePriere),
-      });
-      setAPlanifier(null);
-      charger();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Enregistrement impossible.",
-      });
-    } finally {
-      setSaving(false);
-    }
+    setEnvoi(true);
+    const ok = await liste.executer(
+      () =>
+        updateDemandePriere(aPlanifier.idDemandePriere, {
+          statut: "validee",
+          datePriere: planif.date,
+          intentionPublique: planif.texte.trim() || null,
+          prenom: planif.prenom.trim() || null,
+        }),
+      "Intention planifiée",
+    );
+    setEnvoi(false);
+    if (ok) setAPlanifier(null);
   };
 
-  const changerStatut = async (d: DemandePriere, statut: DemandePriereStatut) => {
-    try {
-      await updateDemandePriere(d.idDemandePriere, { statut });
-      toast({
-        title: statut === "archivee" ? "Demande archivée" : "Demande restaurée",
-      });
-      charger();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Mise à jour impossible.",
-      });
-    }
+  const ajouter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ajout) return;
+    setEnvoi(true);
+    const ok = await liste.executer(
+      () =>
+        createIntentionEquipe({
+          intention: ajout.intention.trim(),
+          datePriere: ajout.date || undefined,
+        }),
+      "Intention ajoutée",
+    );
+    setEnvoi(false);
+    if (ok) setAjout(null);
   };
-
-  const enregistrerAjout = async () => {
-    if (ajout.intention.trim().length < 5) {
-      toast({
-        variant: "destructive",
-        title: "Intention trop courte",
-        description: "Au moins 5 caractères.",
-      });
-      return;
-    }
-    try {
-      setSaving(true);
-      await createIntentionEquipe({
-        intention: ajout.intention.trim(),
-        datePriere: ajout.datePriere || undefined,
-      });
-      toast({ title: "Intention ajoutée à la Table de prière" });
-      setAjoutOuvert(false);
-      setAjout({ intention: "", datePriere: "" });
-      charger();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Ajout impossible.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const supprimer = async () => {
-    if (!aSupprimer) return;
-    try {
-      await deleteDemandePriere(aSupprimer.idDemandePriere);
-      toast({ title: "Demande supprimée" });
-      charger();
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error?.message || "Suppression impossible.",
-      });
-    }
-  };
-
-  const compteur = (f: Filtre) =>
-    f === "nouvelle" || f === "validee" || f === "archivee"
-      ? parStatut[f]
-      : undefined;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-            <Flame className="h-7 w-7 text-primary" aria-hidden />
-            Table de prière
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Validez les demandes reçues et choisissez le jour où elles seront
-            portées.
-          </p>
-        </div>
-        <Button
-          onClick={() => {
-            setAjout({ intention: "", datePriere: aujourdhui });
-            setAjoutOuvert(true);
-          }}
-          className="w-full sm:w-auto"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Intention de l&apos;équipe
+      <EnTetePage
+        titre="Table de prière"
+        description="Choisissez le jour où chaque intention sera portée. Les anniversaires s'ajoutent automatiquement."
+      >
+        <BoutonExport rapport="prieres" />
+        <Button onClick={() => setAjout({ intention: "", date: aujourdhui })}>
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          Ajouter une intention
         </Button>
-      </div>
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          role="tablist"
-          aria-label="Filtrer les demandes"
-          className="flex flex-wrap gap-1 rounded-lg bg-muted p-1"
-        >
-          {FILTRES.map(({ valeur, label }) => {
-            const n = compteur(valeur);
-            const actif = filtre === valeur;
-            return (
-              <button
-                key={valeur}
-                type="button"
-                role="tab"
-                aria-selected={actif}
-                onClick={() => setFiltre(valeur)}
-                className={cn(
-                  "flex min-h-10 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  actif
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-                {n !== undefined && (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 text-xs tabular-nums",
-                      valeur === "nouvelle" && n > 0
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted-foreground/15",
+      </EnTetePage>
+      <CartesStats section="prieres" version={liste.version} />
+      <ListeAdmin<DemandePriere>
+        ressource="prieres"
+        version={liste.version}
+        cleLigne={(d) => d.idDemandePriere}
+        placeholder="Prénom, email ou intention…"
+        classeGrille="grid grid-cols-1 gap-4 xl:grid-cols-2"
+        filtres={[
+          {
+            cle: "statut",
+            tous: "Tous les statuts",
+            options: [
+              { valeur: "nouvelle", label: "Nouvelles" },
+              { valeur: "validee", label: "Planifiées" },
+              { valeur: "archivee", label: "Archivées" },
+            ],
+          },
+          {
+            cle: "date",
+            tous: "Toutes les dates",
+            options: [{ valeur: aujourdhui, label: "Aujourd'hui" }],
+          },
+          {
+            cle: "origine",
+            tous: "Toutes les origines",
+            options: [
+              { valeur: "visiteur", label: "Visiteurs" },
+              { valeur: "equipe", label: "Équipe" },
+              { valeur: "anniversaire", label: "Anniversaires" },
+            ],
+          },
+        ]}
+        carte={(d) => {
+          const archivee = d.statut === "archivee";
+          return (
+            <article className="flex h-full flex-col gap-4 rounded-2xl border bg-card p-5">
+              <header className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-semibold">
+                    {d.idAnniversaire && (
+                      <Cake className="h-4 w-4 text-primary" aria-hidden />
                     )}
-                  >
-                    {n}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div className="relative lg:w-72">
-          <Search
-            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            type="search"
-            aria-label="Rechercher une demande"
-            placeholder="Prénom, email, intention…"
-            className="pl-9"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : demandes.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="py-16 text-center text-muted-foreground">
-            {filtre === "nouvelle"
-              ? "Aucune nouvelle demande. Tout est à jour."
-              : filtre === "aujourdhui"
-                ? "Aucune intention planifiée pour aujourd'hui."
-                : "Aucune demande dans cette catégorie."}
-          </CardContent>
-        </Card>
-      ) : (
-        <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {demandes.map((d) => (
-            <li key={d.idDemandePriere}>
-              <Card className="h-full gap-0 py-0">
-                <CardContent className="flex h-full flex-col gap-4 p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold">
-                        {d.source === "equipe"
-                          ? "Intention de l'équipe"
-                          : d.prenom || "Anonyme"}
-                      </p>
-                      {d.email && (
-                        <a
-                          href={`mailto:${d.email}`}
-                          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
-                        >
-                          <Mail className="h-3 w-3" aria-hidden />
-                          {d.email}
-                        </a>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        Reçue le {formatDateCourte(d.createdAt)}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge
-                        variant={
-                          d.statut === "nouvelle"
-                            ? "default"
-                            : d.statut === "validee"
-                              ? "secondary"
-                              : "outline"
-                        }
-                      >
-                        {STATUT_LABEL[d.statut]}
-                      </Badge>
-                      {d.source === "visiteur" &&
-                        (d.partagePublic ? (
-                          <Badge variant="outline" className="gap-1">
-                            <Globe className="h-3 w-3" aria-hidden />
-                            Partage accepté
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="gap-1">
-                            <Lock className="h-3 w-3" aria-hidden />
-                            Confidentielle
-                          </Badge>
-                        ))}
-                    </div>
-                  </div>
-
-                  <p className="whitespace-pre-line break-words text-sm leading-relaxed">
-                    {d.intention}
+                    {auteur(d)}
                   </p>
-                  {d.intentionPublique && (
-                    <div className="rounded-lg bg-muted/60 p-3 text-sm">
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Version affichée sur le site
-                      </p>
-                      <p className="mt-1 break-words">{d.intentionPublique}</p>
-                    </div>
+                  <p className="break-all text-xs text-muted-foreground">
+                    {[d.email, formatDateCourte(d.createdAt)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Pastille ton={d.partagePublic ? "info" : "neutre"}>
+                    {d.partagePublic ? (
+                      <Globe className="h-3 w-3" aria-hidden />
+                    ) : (
+                      <Lock className="h-3 w-3" aria-hidden />
+                    )}
+                    {d.partagePublic ? "Publique" : "Confidentielle"}
+                  </Pastille>
+                  <BadgeStatut statut={d.statut} />
+                </div>
+              </header>
+              <p className="whitespace-pre-line break-words text-sm leading-relaxed">
+                {d.intention}
+              </p>
+              {d.intentionPublique && (
+                <div className="rounded-xl bg-muted/60 p-3 text-sm">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Texte affiché sur le site
+                  </p>
+                  <p className="mt-1 break-words">{d.intentionPublique}</p>
+                </div>
+              )}
+              <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                <p
+                  className={cn(
+                    "flex items-center gap-1.5 text-sm text-muted-foreground",
+                    d.datePriere === aujourdhui && "font-medium text-primary",
                   )}
-
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                      <CalendarCheck className="h-4 w-4" aria-hidden />
-                      {d.datePriere ? (
-                        <span
-                          className={cn(
-                            "capitalize",
-                            d.datePriere === aujourdhui &&
-                              "font-medium text-primary",
-                          )}
-                        >
-                          {d.datePriere === aujourdhui
-                            ? "Aujourd'hui"
-                            : formatDateLongue(d.datePriere)}
-                        </span>
-                      ) : (
-                        "Non planifiée"
-                      )}
-                    </p>
-                    <div className="flex gap-1">
-                      {d.statut !== "archivee" && (
-                        <Button size="sm" onClick={() => ouvrirPlanif(d)}>
-                          {d.datePriere ? "Replanifier" : "Planifier"}
-                        </Button>
-                      )}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={
-                          d.statut === "archivee" ? "Restaurer" : "Archiver"
-                        }
-                        title={
-                          d.statut === "archivee" ? "Restaurer" : "Archiver"
-                        }
-                        onClick={() =>
-                          changerStatut(
-                            d,
-                            d.statut === "archivee"
-                              ? d.datePriere
+                >
+                  <CalendarCheck className="h-4 w-4" aria-hidden />
+                  {d.datePriere === aujourdhui
+                    ? "Aujourd'hui"
+                    : d.datePriere
+                      ? formatDateLongue(d.datePriere)
+                      : "Pas encore planifiée"}
+                </p>
+                <div className="flex gap-1">
+                  {!archivee && (
+                    <Button
+                      size="sm"
+                      variant={d.datePriere ? "outline" : "default"}
+                      onClick={() => ouvrirPlanif(d)}
+                    >
+                      {d.datePriere ? "Modifier" : "Planifier"}
+                    </Button>
+                  )}
+                  <BoutonIcone
+                    label={archivee ? "Restaurer" : "Archiver"}
+                    icone={archivee ? ArchiveRestore : Archive}
+                    onClick={() =>
+                      liste.executer(
+                        () =>
+                          updateDemandePriere(d.idDemandePriere, {
+                            statut: !archivee
+                              ? "archivee"
+                              : d.datePriere
                                 ? "validee"
-                                : "nouvelle"
-                              : "archivee",
-                          )
-                        }
-                      >
-                        {d.statut === "archivee" ? (
-                          <ArchiveRestore className="h-4 w-4" />
-                        ) : (
-                          <Archive className="h-4 w-4" />
-                        )}
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="text-destructive hover:text-destructive"
-                        aria-label="Supprimer"
-                        title="Supprimer"
-                        onClick={() => setASupprimer(d)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+                                : "nouvelle",
+                          }),
+                        archivee ? "Intention restaurée" : "Intention archivée",
+                      )
+                    }
+                  />
+                  <BoutonIcone
+                    label="Supprimer"
+                    icone={Trash2}
+                    danger
+                    onClick={() => liste.demanderSuppression(d)}
+                  />
+                </div>
+              </footer>
+            </article>
+          );
+        }}
+        vide={{
+          icone: Flame,
+          titre: "Aucune intention",
+          texte: "Les demandes déposées sur le site arriveront ici.",
+        }}
+      />
 
-      {/* Planification */}
       <Dialog
         open={!!aPlanifier}
         onOpenChange={(o) => !o && setAPlanifier(null)}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Planifier l&apos;intention</DialogTitle>
             <DialogDescription>
-              {aPlanifier?.partagePublic || aPlanifier?.source === "equipe"
+              {aPlanifier?.partagePublic
                 ? "Elle sera affichée sur la Table de prière le jour choisi."
-                : "Demande confidentielle : seule la mention « intention confidentielle » apparaîtra sur le site."}
+                : "Intention confidentielle : le site la comptera, sans en afficher le contenu."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="rounded-lg bg-muted/60 p-3 text-sm whitespace-pre-line">
+          <form onSubmit={planifier} className="space-y-4">
+            <p className="whitespace-pre-line break-words rounded-xl bg-muted/60 p-3 text-sm">
               {aPlanifier?.intention}
-            </div>
+            </p>
             <div className="space-y-2">
-              <Label htmlFor="planif-date">
-                Jour de prière <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="pl-date">Jour de prière</Label>
               <Input
-                id="planif-date"
+                id="pl-date"
                 type="date"
-                value={planif.datePriere}
-                onChange={(e) =>
-                  setPlanif((p) => ({ ...p, datePriere: e.target.value }))
-                }
+                required
+                value={planif.date}
+                onChange={(e) => setPlanif({ ...planif, date: e.target.value })}
               />
             </div>
-            {(aPlanifier?.partagePublic || aPlanifier?.source === "equipe") && (
+            {aPlanifier?.partagePublic && (
               <>
-                {aPlanifier?.source === "visiteur" && (
+                {aPlanifier.source === "visiteur" && (
                   <div className="space-y-2">
-                    <Label htmlFor="planif-prenom">Prénom affiché</Label>
+                    <Label htmlFor="pl-prenom">Prénom affiché</Label>
                     <Input
-                      id="planif-prenom"
+                      id="pl-prenom"
                       placeholder="Anonyme"
                       maxLength={100}
                       value={planif.prenom}
                       onChange={(e) =>
-                        setPlanif((p) => ({ ...p, prenom: e.target.value }))
+                        setPlanif({ ...planif, prenom: e.target.value })
                       }
                     />
                   </div>
                 )}
                 <div className="space-y-2">
-                  <Label htmlFor="planif-texte">
-                    Texte affiché (reformulation facultative)
-                  </Label>
+                  <Label htmlFor="pl-texte">Reformulation (facultatif)</Label>
                   <Textarea
-                    id="planif-texte"
+                    id="pl-texte"
                     rows={4}
                     maxLength={2000}
                     placeholder="Laissez vide pour afficher l'intention telle quelle."
-                    value={planif.intentionPublique}
+                    value={planif.texte}
                     onChange={(e) =>
-                      setPlanif((p) => ({
-                        ...p,
-                        intentionPublique: e.target.value,
-                      }))
+                      setPlanif({ ...planif, texte: e.target.value })
                     }
                   />
                 </div>
               </>
             )}
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setAPlanifier(null)}
-              disabled={saving}
-            >
-              Annuler
-            </Button>
-            <Button onClick={enregistrerPlanif} disabled={saving}>
-              {saving ? "Enregistrement..." : "Planifier"}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAPlanifier(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={envoi}>
+                Planifier
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
-      {/* Intention de l'équipe */}
-      <Dialog open={ajoutOuvert} onOpenChange={setAjoutOuvert}>
+      <Dialog open={!!ajout} onOpenChange={(o) => !o && setAjout(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Intention de l&apos;équipe</DialogTitle>
+            <DialogTitle>Ajouter une intention</DialogTitle>
             <DialogDescription>
               Ex. « Pour les malades de notre communauté ». Elle sera affichée
               le jour choisi.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <form onSubmit={ajouter} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="ajout-intention">
-                Intention <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="aj-intention">Intention</Label>
               <Textarea
-                id="ajout-intention"
+                id="aj-intention"
                 rows={4}
+                required
+                minLength={5}
                 maxLength={2000}
-                value={ajout.intention}
+                value={ajout?.intention || ""}
                 onChange={(e) =>
-                  setAjout((a) => ({ ...a, intention: e.target.value }))
+                  setAjout((a) => a && { ...a, intention: e.target.value })
                 }
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ajout-date">Jour de prière</Label>
+              <Label htmlFor="aj-date">Jour de prière</Label>
               <Input
-                id="ajout-date"
+                id="aj-date"
                 type="date"
-                value={ajout.datePriere}
+                required
+                value={ajout?.date || ""}
                 onChange={(e) =>
-                  setAjout((a) => ({ ...a, datePriere: e.target.value }))
+                  setAjout((a) => a && { ...a, date: e.target.value })
                 }
               />
             </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setAjoutOuvert(false)}
-              disabled={saving}
-            >
-              Annuler
-            </Button>
-            <Button onClick={enregistrerAjout} disabled={saving}>
-              {saving ? "Ajout..." : "Ajouter"}
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAjout(null)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={envoi}>
+                Ajouter
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
-
-      <DeleteConfirmationModal
-        isOpen={!!aSupprimer}
-        onClose={() => setASupprimer(null)}
-        onConfirm={supprimer}
-        title="Supprimer cette demande ?"
-        description="Cette action est irréversible."
-      />
+      {liste.modale}
     </div>
   );
 }

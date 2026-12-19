@@ -26,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
 import DeleteConfirmationModal from "@/components/modals/delete-confirmation-modal";
 import { toast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
@@ -142,6 +143,10 @@ export default function TachesPage() {
   const [postingComment, setPostingComment] = useState(false);
 
   const [toDelete, setToDelete] = useState<Tache | null>(null);
+
+  // Chaque changement de la liste met à jour les chiffres clés.
+  const [version, setVersion] = useState(0);
+  useEffect(() => setVersion((v) => v + 1), [taches]);
 
   const fetchTaches = async () => {
     try {
@@ -383,14 +388,10 @@ export default function TachesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Tâches</h1>
-          <p className="text-sm text-muted-foreground">
-            Organisez le travail de l&apos;équipe (À faire · En cours · Fait).
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <EnTetePage
+        titre="Tâches"
+        description="Faites glisser une tâche d'une colonne à l'autre pour changer son avancement."
+      >
           <div className="flex items-center gap-2 rounded-md border px-3 py-2">
             <Switch
               id="mine"
@@ -415,8 +416,8 @@ export default function TachesPage() {
             <Plus className="mr-2 h-4 w-4" />
             Nouvelle tâche
           </Button>
-        </div>
-      </div>
+      </EnTetePage>
+      <CartesStats section="taches" version={version} />
 
       {loading ? (
         <div className="flex justify-center py-16">

@@ -610,8 +610,8 @@ export interface FichierRessource {
   idFichier: number;
   nomReference: string;
   slug: string;
-  description: string;
-  idCategorie: number;
+  description?: string | null;
+  idCategorie?: number | null;
   modeAcces: FichierModeAcces;
   statut: FichierStatut;
   datePublication?: string | null;
@@ -872,7 +872,13 @@ export interface NewsletterProgress {
 
 /* -------------------------------- Agenda -------------------------------- */
 
-export type RdvStatut = "en_attente" | "approuve" | "refuse" | "reprogramme";
+export type RdvStatut =
+  | "en_attente"
+  | "approuve"
+  | "refuse"
+  | "reprogramme"
+  | "termine"
+  | "annule";
 
 export interface CreneauRdv {
   idCreneau: number;
@@ -881,7 +887,13 @@ export interface CreneauRdv {
   heureFin: string;
   capacite: number;
   actif: boolean;
+  lieu?: string | null;
   reste?: number;
+  /** Réservations du créneau (administration uniquement). */
+  rendezVous?: Pick<
+    RendezVous,
+    "idRendezVous" | "nom" | "statut" | "heureDebut"
+  >[];
 }
 
 export interface RendezVous {
@@ -920,9 +932,25 @@ export interface GetRendezVousResponse {
 
 /* ----------------------------- Anniversaires ----------------------------- */
 
+export type TypeAnniversaire = "naissance" | "mariage" | "ordination" | "autre";
+
+export interface GroupeAnniversaire {
+  cle: string;
+  libelle: string;
+}
+
 export interface Anniversaire {
   idAnniversaire: number;
   nom: string;
+  groupe: string;
+  type: TypeAnniversaire;
+  typeAutre?: string | null;
+  /** Affiche le nom dans l'intention de prière publique. */
+  afficherPublic: boolean;
+  /** Calculés par l'API. */
+  prochaineDate: string;
+  dansJours: number;
+  annees?: number | null;
   jour: number;
   mois: number;
   annee?: number | null;
@@ -950,6 +978,8 @@ export interface EntreeCalendrier {
   heureFin?: string | null;
   lieu?: string | null;
   journeeEntiere: boolean;
+  visibilite: VisibiliteEntree;
+  createur?: { idUtilisateur: number; nomComplet: string } | null;
   createdBy: number;
   createdAt: string;
   updatedAt: string;
@@ -968,7 +998,11 @@ export interface EntreeCalendrierBody {
   heureFin?: string | null;
   lieu?: string;
   journeeEntiere?: boolean;
+  visibilite?: VisibiliteEntree;
 }
+
+/** "personnel" : visible par son auteur ; "equipe" : par toute l'équipe. */
+export type VisibiliteEntree = "personnel" | "equipe";
 
 /* -------------------------------- Tâches -------------------------------- */
 

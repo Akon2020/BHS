@@ -54,6 +54,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { EnTetePage } from "@/components/admin/page-admin";
 import DeleteConfirmationModal from "@/components/modals/delete-confirmation-modal";
 import { toast } from "@/components/ui/use-toast";
 import { getAllUsers } from "@/actions/users";
@@ -335,15 +336,10 @@ export default function PointagePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Pointage</h1>
-          <p className="text-sm text-muted-foreground">
-            Numérisation du temps passé au bureau.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
+      <EnTetePage
+        titre="Pointage"
+        description="Temps passé au bureau, par personne et par période."
+      >
           <Select
             value={periode}
             onValueChange={(v) => setPeriode(v as PointagePeriode)}
@@ -365,8 +361,7 @@ export default function PointagePage() {
             <Download className="mr-2 h-4 w-4" />
             Export global
           </Button>
-        </div>
-      </div>
+      </EnTetePage>
 
       {/* Stats cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

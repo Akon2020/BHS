@@ -48,6 +48,7 @@ const RESSOURCES = {
   bannissements: ["/api/securite/bannissements", "bannissements"],
   journal: ["/api/securite/journal", "journal"],
   erreurs: ["/api/supervision/erreurs", "erreurs"],
+  disque: ["/api/disque", "fichiers"],
 } as const;
 
 export type RessourceListe = keyof typeof RESSOURCES;

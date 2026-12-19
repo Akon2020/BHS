@@ -67,7 +67,7 @@ export default function FilesPublicPage() {
       if (!q) return true;
       return (
         item.nomReference.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
+        (item.description || "").toLowerCase().includes(q) ||
         item.slug.toLowerCase().includes(q)
       );
     });

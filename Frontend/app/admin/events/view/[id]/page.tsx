@@ -67,6 +67,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useParametres } from "@/contexts/parametres-context";
+import { ContenusLies } from "@/components/admin/contenus-lies";
 import { logoPourPdf } from "@/lib/logo-pdf";
 
 export default function ViewEventAdminPage() {
@@ -716,6 +717,8 @@ export default function ViewEventAdminPage() {
           </CardContent>
         </Card>
       )}
+
+      <ContenusLies idEvenement={id} />
 
       <Card>
         <CardHeader className="border-b bg-muted/25">

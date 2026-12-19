@@ -37,8 +37,12 @@ import {
   updateGalerie,
   updatePhotoGalerie,
 } from "@/actions/galerie";
-import { mediaUrl } from "@/lib/media";
+import { formatDateCourte, mediaUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import {
+  ChoixElement,
+  type ElementChoisi,
+} from "@/components/admin/choix-element";
 import type { Galerie, PhotoGalerie } from "@/types/user";
 
 const TYPES_ACCEPTES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -66,6 +70,7 @@ export default function GalerieEditeurPage() {
 
   const [album, setAlbum] = useState<Galerie | null>(null);
   const [form, setForm] = useState(formVide);
+  const [evenement, setEvenement] = useState<ElementChoisi | null>(null);
   const [nouvelles, setNouvelles] = useState<Apercu[]>([]);
   const [loading, setLoading] = useState(!estNouveau);
   const [saving, setSaving] = useState(false);
@@ -90,6 +95,11 @@ export default function GalerieEditeurPage() {
         lieu: g.lieu || "",
         statut: g.statut,
       });
+      setEvenement(
+        g.evenement
+          ? { id: g.evenement.idEvenement, titre: g.evenement.titre }
+          : null,
+      );
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -171,6 +181,7 @@ export default function GalerieEditeurPage() {
       fd.append("dateActivite", form.dateActivite);
       fd.append("lieu", form.lieu.trim());
       fd.append("statut", form.statut);
+      fd.append("idEvenement", String(evenement?.id ?? ""));
       nouvelles.forEach((a) => fd.append("images", a.fichier));
 
       if (idGalerie) {
@@ -360,6 +371,33 @@ export default function GalerieEditeurPage() {
                   setForm((f) => ({ ...f, description: e.target.value }))
                 }
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="g-evenement">Événement lié (facultatif)</Label>
+              <div className="flex gap-2">
+                <ChoixElement
+                  id="g-evenement"
+                  ressource="evenements"
+                  lire={(e) => ({
+                    id: e.idEvenement,
+                    titre: e.titre,
+                    detail: formatDateCourte(e.dateEvenement),
+                  })}
+                  libelle={evenement?.titre || "Choisir un événement"}
+                  onChoisir={setEvenement}
+                />
+                {evenement && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Retirer l'événement"
+                    onClick={() => setEvenement(null)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Statut</Label>

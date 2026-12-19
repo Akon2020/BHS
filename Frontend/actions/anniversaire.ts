@@ -1,6 +1,7 @@
 import api from "@/lib/axios";
 import type {
   Anniversaire,
+  GroupeAnniversaire,
   GetAnniversairesResponse,
 } from "@/types/user";
 
@@ -10,15 +11,31 @@ export const getAnniversaires =
     return res.data;
   };
 
-export const createAnniversaire = async (payload: {
-  nom: string;
-  jour: number;
-  mois: number;
-  annee?: number;
-  email?: string;
-  note?: string;
-  delaiRappelJours?: number;
-}): Promise<Anniversaire> => {
+export type AnniversaireBody = Pick<
+  Anniversaire,
+  | "nom"
+  | "jour"
+  | "mois"
+  | "annee"
+  | "email"
+  | "note"
+  | "groupe"
+  | "type"
+  | "typeAutre"
+  | "afficherPublic"
+  | "delaiRappelJours"
+  | "actif"
+>;
+
+/** Groupes proposés, définis dans les paramètres. */
+export const getGroupesAnniversaire = async (): Promise<GroupeAnniversaire[]> => {
+  const res = await api.get("/api/parametres/listes");
+  return res.data.listes.groupesAnniversaire;
+};
+
+export const createAnniversaire = async (
+  payload: AnniversaireBody,
+): Promise<Anniversaire> => {
   try {
     const res = await api.post<{ message: string; data: Anniversaire }>(
       "/api/anniversaires",
@@ -35,7 +52,7 @@ export const createAnniversaire = async (payload: {
 
 export const updateAnniversaire = async (
   id: number,
-  payload: Partial<Anniversaire>,
+  payload: Partial<AnniversaireBody>,
 ): Promise<Anniversaire> => {
   try {
     const res = await api.put<{ message: string; data: Anniversaire }>(
