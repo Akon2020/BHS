@@ -32,8 +32,8 @@ const normalizeUploadedFiles = (files) =>
 const getTotalSize = (files) =>
   (files || []).reduce((acc, file) => acc + (Number(file.taille) || 0), 0);
 
-const isPubliclyAvailable = (fichier) => {
-  if (!fichier) return false;
+export const isPubliclyAvailable = (fichier) => {
+  if (!fichier || fichier.supprimeLe) return false;
   if (fichier.statut === "publie") return true;
   if (fichier.statut === "programme") {
     return Boolean(
@@ -48,7 +48,7 @@ export const getAllFichiers = async (req, res, next) => {
   try {
     const { search = "", statut, idCategorie } = req.query;
 
-    const where = {};
+    const where = { supprimeLe: null };
     if (search?.trim()) {
       where[Op.or] = [
         { nomReference: { [Op.like]: `%${search.trim()}%` } },
@@ -131,6 +131,7 @@ export const getPublicFichiers = async (req, res, next) => {
     const { search = "", idCategorie } = req.query;
 
     const where = {
+      supprimeLe: null,
       statut: {
         [Op.in]: ["publie", "programme"],
       },
@@ -414,12 +415,12 @@ export const deleteFichier = async (req, res, next) => {
   }
 };
 
-const resolveSafeAbsolutePath = (relativePath) => {
+export const resolveSafeAbsolutePath = (relativePath) => {
   const normalizedRelative = String(relativePath || "").replace(/\\/g, "/");
   const absolutePath = path.resolve(process.cwd(), normalizedRelative);
   const uploadsRoot = path.resolve(process.cwd(), "uploads");
 
-  if (!absolutePath.startsWith(uploadsRoot)) {
+  if (!absolutePath.startsWith(uploadsRoot + path.sep)) {
     return null;
   }
 
