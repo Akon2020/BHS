@@ -33,7 +33,7 @@ import { formatDateCourte } from "@/lib/media";
 import { ChoixCreneau } from "./choix-creneau";
 
 export default function RdvClient() {
-  const { pages } = useParametres();
+  const { pages, identite } = useParametres();
   const [param, setParam] = useState<ParametreAgenda | null>(null);
   const [creneaux, setCreneaux] = useState<CreneauRdv[]>([]);
   const [loading, setLoading] = useState(true);
@@ -291,7 +291,7 @@ export default function RdvClient() {
                             variant="ghost"
                             item={{
                               uid: `rdv-${r.idRendezVous}@burningheart`,
-                              title: "Rendez-vous : Burning Heart",
+                              title: `Rendez-vous : ${identite.nom}`,
                               description: r.motif || undefined,
                               date: r.date,
                               heureDebut: r.heureDebut,

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import BlogPostClient from "./blog-post-client";
 import type { Blog } from "@/types/user";
+import { mediaUrl } from "@/lib/media";
+import { lireParametres } from "@/lib/parametres-serveur";
 
 interface BlogPageProps {
   params: Promise<{ slug: string }>;
@@ -68,11 +70,12 @@ export async function generateMetadata({
   params,
 }: BlogPageProps): Promise<Metadata> {
   const { slug } = await params;
+  const { identite } = await lireParametres();
   const blog = await getBlogBySlugServer(slug);
 
   if (!blog) {
     return {
-      title: "Article introuvable | Burning Heart",
+      title: `Article introuvable | ${identite.nom}`,
       description: "L'article demandé est introuvable.",
       robots: { index: false, follow: false },
     };
@@ -87,7 +90,7 @@ export async function generateMetadata({
   const pageUrl = origin ? `${origin}/blog/${blog.slug}` : `/blog/${blog.slug}`;
 
   return {
-    title: `${blog.titre} | Burning Heart`,
+    title: `${blog.titre} | ${identite.nom}`,
     description,
     alternates: {
       canonical: `/blog/${blog.slug}`,
@@ -97,7 +100,7 @@ export async function generateMetadata({
       url: pageUrl,
       title: blog.titre,
       description,
-      siteName: "Burning Heart",
+      siteName: identite.nom,
       images: imageUrl
         ? [
             {
@@ -118,6 +121,7 @@ export async function generateMetadata({
 
 export default async function BlogPostPage({ params }: BlogPageProps) {
   const { slug } = await params;
+  const { identite } = await lireParametres();
   const blog = await getBlogBySlugServer(slug);
 
   const siteUrl = (
@@ -138,14 +142,14 @@ export default async function BlogPostPage({ params }: BlogPageProps) {
         dateModified: blog.updatedAt || blog.createdAt,
         author: {
           "@type": "Person",
-          name: blog.auteur?.nomComplet || "Burning Heart",
+          name: blog.auteur?.nomComplet || identite.nom,
         },
         publisher: {
           "@type": "Organization",
-          name: "Burning Heart",
+          name: identite.nom,
           logo: {
             "@type": "ImageObject",
-            url: `${siteUrl}/images/logon.png`,
+            url: mediaUrl(identite.logo) || `${siteUrl}/images/logon.png`,
           },
         },
         mainEntityOfPage: `${siteUrl}/blog/${blog.slug}`,

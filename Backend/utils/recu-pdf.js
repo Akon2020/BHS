@@ -1,3 +1,4 @@
+import { parametres } from "../services/parametres.service.js";
 import { cheminLogo } from "./logo.js";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
@@ -133,7 +134,7 @@ export const generateRecuPDF = async ({ event, inscription }) => {
         .fontSize(9)
         .fillColor(MUTED)
         .text(
-          "Merci pour votre confiance : Burning Heart IHS · Pèlerins avec le Christ",
+          `Merci pour votre confiance. ${parametres("identite").nom}`,
           50,
           452,
         );

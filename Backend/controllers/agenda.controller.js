@@ -1,3 +1,4 @@
+import { parametres } from "../services/parametres.service.js";
 import crypto from "crypto";
 import { Op } from "sequelize";
 import { ajouterJours, aujourdhui } from "../utils/dates.js";
@@ -380,7 +381,7 @@ export const reserverRdv = async (req, res, next) => {
         param.coordinateurNom,
       ),
       email,
-      "Demande de rendez-vous reçue - Burning Heart",
+      `Demande de rendez-vous reçue : ${parametres("identite").nom}`,
     );
   } catch (error) {
     console.error("Erreur réservation RDV :", error);
@@ -487,7 +488,7 @@ export const updateStatutRdv = async (req, res, next) => {
           param.coordinateurNom,
         ),
         rdv.email,
-        `Votre rendez-vous - Burning Heart`,
+        `Votre rendez-vous : ${parametres("identite").nom}`,
       );
 
       // Push (additif) : au demandeur s'il possède un compte.

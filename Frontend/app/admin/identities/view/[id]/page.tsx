@@ -282,7 +282,7 @@ export default function ViewIdentityAdminPage() {
         doc.setFontSize(9);
         doc.setTextColor(...MUTED);
 
-        doc.text(`Généré par burningheartihs.org • ${today}`, 14, 290);
+        doc.text(`Généré par ${identite.nom} le ${today}`, 14, 290);
         doc.text(`Page ${i} / ${pageCount}`, 190, 290, { align: "right" });
       }
 

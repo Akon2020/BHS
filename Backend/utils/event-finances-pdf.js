@@ -1,3 +1,4 @@
+import { parametres } from "../services/parametres.service.js";
 import { cheminLogo } from "./logo.js";
 import PDFDocument from "pdfkit";
 import fs from "fs";
@@ -173,7 +174,7 @@ export const generateEventFinancesPdf = (stream, data) => {
     .fontSize(8)
     .fillColor(MUTED)
     .text(
-      "Burning Heart IHS · Pèlerins avec le Christ : Rapport financier confidentiel",
+      `${parametres("identite").nom} : rapport financier confidentiel`,
       40,
       y + 6,
     );

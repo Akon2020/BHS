@@ -398,7 +398,7 @@ export const donThankYouTemplate = (nom, montant, devise) => {
     "Merci pour votre générosité 🙏",
     `
       <tr><td style="color:#333333;font-size:16px;padding-bottom:16px;">Bonjour ${escapeHtml(nom)},</td></tr>
-      <tr><td style="color:#555555;font-size:15px;line-height:1.6;padding-bottom:16px;">Nous avons bien reçu votre intention de don et nous vous en remercions chaleureusement. Votre soutien aide Burning Heart à poursuivre sa mission spirituelle.</td></tr>
+      <tr><td style="color:#555555;font-size:15px;line-height:1.6;padding-bottom:16px;">Nous avons bien reçu votre intention de don et nous vous en remercions chaleureusement. Votre soutien aide ${parametres("identite").nom} à poursuivre sa mission spirituelle.</td></tr>
       ${montantLigne}
       <tr><td style="color:#555555;font-size:15px;padding-bottom:24px;">Un membre de notre équipe pourra vous recontacter pour finaliser votre don. Que Dieu vous bénisse !</td></tr>
       <tr><td style="color:#555555;font-size:15px;">Cordialement,<br>L'équipe BurningHeart</td></tr>

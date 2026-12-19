@@ -1,3 +1,4 @@
+import { parametres } from "../services/parametres.service.js";
 const currentYear = new Date().getFullYear();
 
 const escapeHtml = (value = "") =>
@@ -46,7 +47,7 @@ export const birthdayAlertTemplate = (nom, titre = "Joyeux anniversaire !", type
   wrapper(
     titre,
     `
-      <tr><td style="color:#555555;font-size:16px;line-height:1.6;padding-bottom:16px;">Aujourd'hui, la communauté Burning Heart célèbre ${OCCASIONS[type] || "un jour important"} de <strong>${escapeHtml(nom)}</strong>.</td></tr>
+      <tr><td style="color:#555555;font-size:16px;line-height:1.6;padding-bottom:16px;">Aujourd'hui, la communauté ${escapeHtml(parametres("identite").nom)} célèbre ${OCCASIONS[type] || "un jour important"} de <strong>${escapeHtml(nom)}</strong>.</td></tr>
       <tr><td style="color:#555555;font-size:15px;padding-bottom:24px;">Joignez-vous à nous pour lui souhaiter une belle journée et de nombreuses bénédictions. 🙏</td></tr>
       <tr><td style="color:#555555;font-size:15px;">Avec toute notre affection,<br>L'équipe BurningHeart</td></tr>
     `,

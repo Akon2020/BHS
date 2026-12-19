@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTemoignagesPublic } from "@/actions/temoignage";
+import { useParametres } from "@/contexts/parametres-context";
 import { mediaUrl } from "@/lib/media";
 import type { Temoignage } from "@/types/user";
 
@@ -21,6 +22,7 @@ const initiales = (nom: string) =>
     .join("");
 
 export function ListeTemoignages() {
+  const { identite } = useParametres();
   const [temoignages, setTemoignages] = useState<Temoignage[] | null>(null);
   const [visibles, setVisibles] = useState(PAR_PAGE);
 
@@ -48,7 +50,7 @@ export function ListeTemoignages() {
           Soyez le premier à témoigner
         </p>
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-          Votre expérience avec Burning Heart peut encourager quelqu&apos;un.
+          Votre expérience avec {identite.nom} peut encourager quelqu&apos;un.
         </p>
       </div>
     );

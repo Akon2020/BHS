@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import FileDetailClient from "./file-detail-client";
 import type { FichierRessource } from "@/types/user";
+import { lireParametres } from "@/lib/parametres-serveur";
 
 interface FilePageProps {
   params: Promise<{ slug: string }>;
@@ -38,11 +39,12 @@ export async function generateMetadata({
   params,
 }: FilePageProps): Promise<Metadata> {
   const { slug } = await params;
+  const { identite } = await lireParametres();
   const fichier = await getFileBySlugServer(slug);
 
   if (!fichier) {
     return {
-      title: "Ressource introuvable | Burning Heart",
+      title: `Ressource introuvable | ${identite.nom}`,
       description: "La ressource demandée est introuvable.",
       robots: { index: false, follow: false },
     };
@@ -54,7 +56,7 @@ export async function generateMetadata({
   );
 
   return {
-    title: `${fichier.nomReference} | Burning Heart`,
+    title: `${fichier.nomReference} | ${identite.nom}`,
     description,
     alternates: { canonical: `/files/${fichier.slug}` },
     openGraph: {
@@ -62,7 +64,7 @@ export async function generateMetadata({
       url: `${SITE_URL}/files/${fichier.slug}`,
       title: fichier.nomReference,
       description,
-      siteName: "Burning Heart",
+      siteName: identite.nom,
     },
   };
 }

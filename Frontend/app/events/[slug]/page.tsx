@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import EventDetailsClient from "./event-detail-client";
 import type { Evenement } from "@/types/user";
+import { lireParametres } from "@/lib/parametres-serveur";
 
 interface EventPageProps {
   params: Promise<{ slug: string }>;
@@ -49,11 +50,12 @@ export async function generateMetadata({
   params,
 }: EventPageProps): Promise<Metadata> {
   const { slug } = await params;
+  const { identite } = await lireParametres();
   const event = await getEventBySlugServer(slug);
 
   if (!event) {
     return {
-      title: "Événement introuvable | Burning Heart",
+      title: `Événement introuvable | ${identite.nom}`,
       description: "L'événement demandé est introuvable.",
       robots: { index: false, follow: false },
     };
@@ -63,7 +65,7 @@ export async function generateMetadata({
   const imageUrl = resolveImageUrl(event.imageEvenement);
 
   return {
-    title: `${event.titre} | Burning Heart`,
+    title: `${event.titre} | ${identite.nom}`,
     description,
     alternates: { canonical: `/events/${event.slug}` },
     openGraph: {
@@ -71,7 +73,7 @@ export async function generateMetadata({
       url: `${SITE_URL}/events/${event.slug}`,
       title: event.titre,
       description,
-      siteName: "Burning Heart",
+      siteName: identite.nom,
       images: imageUrl ? [{ url: imageUrl, alt: event.titre }] : undefined,
     },
     twitter: {
@@ -85,6 +87,7 @@ export async function generateMetadata({
 
 export default async function EventPage({ params }: EventPageProps) {
   const { slug } = await params;
+  const { identite } = await lireParametres();
   const event = await getEventBySlugServer(slug);
 
   const jsonLd = event
@@ -109,7 +112,7 @@ export default async function EventPage({ params }: EventPageProps) {
         url: `${SITE_URL}/events/${event.slug}`,
         organizer: {
           "@type": "Organization",
-          name: "Burning Heart",
+          name: identite.nom,
           url: SITE_URL,
         },
       }

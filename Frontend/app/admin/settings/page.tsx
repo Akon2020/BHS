@@ -1,373 +1,389 @@
-"use client"
+"use client";
 
-import type React from "react"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  AlertCircle,
+  ExternalLink,
+  Loader2,
+  RotateCcw,
+  Save,
+  Send,
+} from "lucide-react";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { toast } from "@/components/ui/use-toast"
-import { Save, Upload, Mail, Facebook, Instagram, Youtube, Twitter } from "lucide-react"
-import { Switch } from "@/components/ui/switch"
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/use-toast";
+import {
+  getParametresAdmin,
+  reinitialiserParametres,
+  testerEmail,
+  updateParametres,
+} from "@/actions/parametres";
+import { useConfirmation } from "@/components/admin/confirmation";
+import { EnTetePage, EtatVide } from "@/components/admin/page-admin";
+import { construireParametres } from "@/lib/parametres";
+import { cn } from "@/lib/utils";
+import { GrilleChamps, champManquant } from "./champs";
+import { SECTIONS, type SectionParametres } from "./schema";
 
-export default function SettingsPage() {
-  const [isLoading, setIsLoading] = useState(false)
-  const [generalSettings, setGeneralSettings] = useState({
-    siteName: "Burning Heart",
-    tagline: "Ignatian Spirituality",
-    email: "contact@burningheart.org",
-    phone: "+33 1 23 45 67 89",
-    address: "123 Avenue Maison, 243 Bukavu, République Democratique du Congo",
-    logo: null,
-    favicon: null,
-  })
+type Valeurs = Record<string, any>;
 
-  const [socialSettings, setSocialSettings] = useState({
-    facebook: "https://facebook.com/burningheart",
-    instagram: "https://instagram.com/burningheart",
-    youtube: "https://youtube.com/burningheart",
-    twitter: "https://twitter.com/burningheart",
-  })
+const TOUTES = SECTIONS.flatMap((g) => g.sections);
+const PRIVEES = ["email", "securite", "listes"];
 
-  const [emailSettings, setEmailSettings] = useState({
-    smtpHost: "smtp.example.com",
-    smtpPort: "587",
-    smtpUser: "user@example.com",
-    smtpPassword: "••••••••",
-    fromEmail: "noreply@burningheart.org",
-    fromName: "Burning Heart",
-    enableEmailNotifications: true,
-  })
+interface EditeurProps {
+  section: SectionParametres;
+  enregistrees: Valeurs;
+  onEnregistrees: (valeurs: Valeurs) => void;
+  onModifie: (modifie: boolean) => void;
+}
 
-  const handleGeneralChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target
-    setGeneralSettings((prev) => ({ ...prev, [name]: value }))
-  }
+function Editeur({
+  section,
+  enregistrees,
+  onEnregistrees,
+  onModifie,
+}: EditeurProps) {
+  const router = useRouter();
+  const [valeurs, setValeurs] = useState(enregistrees);
+  const [envoi, setEnvoi] = useState(false);
+  const [test, setTest] = useState(false);
+  const { confirmer, dialogue } = useConfirmation();
 
-  const handleSocialChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    setSocialSettings((prev) => ({ ...prev, [name]: value }))
-  }
+  const modifie = useMemo(
+    () => JSON.stringify(valeurs) !== JSON.stringify(enregistrees),
+    [valeurs, enregistrees],
+  );
+  useEffect(() => onModifie(modifie), [modifie, onModifie]);
 
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target
-    setEmailSettings((prev) => ({ ...prev, [name]: value }))
-  }
+  const appliquer = (recues: Valeurs) => {
+    // Une section du site peut n'avoir que des valeurs d'origine.
+    const completes = PRIVEES.includes(section.cle)
+      ? recues
+      : (construireParametres({ [section.cle]: recues }) as Valeurs)[
+          section.cle
+        ];
+    setValeurs(completes);
+    onEnregistrees(completes);
+    router.refresh();
+  };
 
-  const handleEmailSwitchChange = (checked: boolean) => {
-    setEmailSettings((prev) => ({ ...prev, enableEmailNotifications: checked }))
-  }
-
-  const handleSaveSettings = async (type: "general" | "social" | "email") => {
-    setIsLoading(true)
-
+  const agir = async (action: () => Promise<Valeurs>, succes: string) => {
     try {
-      // Simuler un appel API
-      await new Promise((resolve) => setTimeout(resolve, 1500))
-
+      setEnvoi(true);
+      appliquer(await action());
+      toast({ title: succes });
+    } catch (error: any) {
       toast({
-        title: "Paramètres enregistrés",
-        description: "Les paramètres ont été mis à jour avec succès.",
-      })
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: "Une erreur est survenue lors de l'enregistrement des paramètres.",
         variant: "destructive",
-      })
+        title: "Action impossible",
+        description: error.message,
+      });
     } finally {
-      setIsLoading(false)
+      setEnvoi(false);
     }
-  }
+  };
+
+  const enregistrer = (e: React.FormEvent) => {
+    e.preventDefault();
+    const manque = champManquant(
+      section.groupes.flatMap((g) => g.champs),
+      valeurs,
+    );
+    if (manque) {
+      toast({
+        variant: "destructive",
+        title: "Un champ obligatoire est vide",
+        description: manque,
+      });
+      return;
+    }
+    agir(
+      () => updateParametres(section.cle, valeurs),
+      PRIVEES.includes(section.cle)
+        ? "Paramètres enregistrés"
+        : "Enregistré : le site est à jour",
+    );
+  };
+
+  const reinitialiser = async () => {
+    const ok = await confirmer({
+      titre: `Rétablir « ${section.label} » ?`,
+      texte:
+        "Toutes les modifications de cette rubrique seront remplacées par les valeurs d'origine.",
+      action: "Rétablir",
+    });
+    if (ok) {
+      agir(
+        () => reinitialiserParametres(section.cle),
+        "Valeurs d'origine rétablies",
+      );
+    }
+  };
+
+  const envoyerTest = async () => {
+    try {
+      setTest(true);
+      toast({ title: await testerEmail() });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Le test a échoué",
+        description: error.message,
+      });
+    } finally {
+      setTest(false);
+    }
+  };
+
+  return (
+    <form onSubmit={enregistrer} className="min-w-0 space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">{section.label}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {section.description}
+          </p>
+        </div>
+        {section.page && (
+          <Button asChild variant="ghost" size="sm">
+            <a href={section.page} target="_blank" rel="noreferrer">
+              Voir sur le site
+              <ExternalLink className="ml-2 h-4 w-4" aria-hidden />
+            </a>
+          </Button>
+        )}
+      </div>
+
+      {section.groupes.map((g) => (
+        <fieldset
+          key={g.titre}
+          className="min-w-0 rounded-2xl border bg-card p-5 sm:p-6"
+        >
+          <legend className="sr-only">{g.titre}</legend>
+          <h3 className="font-semibold" aria-hidden>
+            {g.titre}
+          </h3>
+          {g.description && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {g.description}
+            </p>
+          )}
+          <div className="mt-5">
+            <GrilleChamps
+              champs={g.champs}
+              valeurs={valeurs}
+              onChange={setValeurs}
+            />
+          </div>
+        </fieldset>
+      ))}
+
+      {section.cle === "email" && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-5">
+          <p className="text-sm text-muted-foreground">
+            {modifie
+              ? "Enregistrez d'abord vos réglages pour les tester."
+              : "Un email de test sera envoyé à votre adresse."}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={modifie || test}
+            onClick={envoyerTest}
+          >
+            {test ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Send className="mr-2 h-4 w-4" aria-hidden />
+            )}
+            Envoyer un test
+          </Button>
+        </div>
+      )}
+
+      <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-3 shadow-sm">
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={envoi}
+          onClick={reinitialiser}
+        >
+          <RotateCcw className="mr-2 h-4 w-4" aria-hidden />
+          <span className="sm:hidden">Origine</span>
+          <span className="hidden sm:inline">Valeurs d&apos;origine</span>
+        </Button>
+        <div className="flex items-center gap-2">
+          {modifie && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setValeurs(enregistrees)}
+            >
+              Annuler
+            </Button>
+          )}
+          <Button type="submit" disabled={!modifie || envoi}>
+            {envoi ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <Save className="mr-2 h-4 w-4" aria-hidden />
+            )}
+            Enregistrer
+          </Button>
+        </div>
+      </div>
+      {dialogue}
+    </form>
+  );
+}
+
+function Parametres() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const section =
+    TOUTES.find((s) => s.cle === params.get("section")) || TOUTES[0];
+  const [valeurs, setValeurs] = useState<Record<string, Valeurs> | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [modifie, setModifie] = useState(false);
+  const { confirmer, dialogue } = useConfirmation();
+
+  const charger = useCallback(async () => {
+    setErreur(null);
+    try {
+      const { parametres, prives } = await getParametresAdmin();
+      setValeurs({
+        ...(construireParametres(parametres) as Record<string, Valeurs>),
+        ...prives,
+      });
+    } catch (e: any) {
+      setErreur(e.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    charger();
+  }, [charger]);
+
+  useEffect(() => {
+    if (!modifie) return;
+    const retenir = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", retenir);
+    return () => window.removeEventListener("beforeunload", retenir);
+  }, [modifie]);
+
+  const ouvrir = async (cle: string) => {
+    if (cle === section.cle) return;
+    if (modifie) {
+      const ok = await confirmer({
+        titre: "Quitter sans enregistrer ?",
+        texte: `Vos modifications de « ${section.label} » seront perdues.`,
+        action: "Quitter sans enregistrer",
+      });
+      if (!ok) return;
+    }
+    router.push(`/admin/settings?section=${cle}`);
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Paramètres</h1>
+      <EnTetePage
+        titre="Paramètres"
+        description="Tout ce qui s'affiche sur le site se modifie ici, sans toucher au code."
+      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_1fr]">
+        <div className="lg:hidden">
+          <Select value={section.cle} onValueChange={ouvrir}>
+            <SelectTrigger className="w-full bg-card" aria-label="Rubrique">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SECTIONS.map((g) => (
+                <SelectGroup key={g.label}>
+                  <SelectLabel>{g.label}</SelectLabel>
+                  {g.sections.map((s) => (
+                    <SelectItem key={s.cle} value={s.cle}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <nav
+          aria-label="Rubriques"
+          className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] self-start overflow-y-auto lg:block"
+        >
+          {SECTIONS.map((g) => (
+            <div key={g.label} className="mb-5">
+              <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">
+                {g.label}
+              </p>
+              {g.sections.map((s) => (
+                <button
+                  key={s.cle}
+                  type="button"
+                  aria-current={s.cle === section.cle ? "page" : undefined}
+                  onClick={() => ouvrir(s.cle)}
+                  className={cn(
+                    "flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                    s.cle === section.cle
+                      ? "bg-primary/10 font-medium text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <s.icone className="h-4 w-4 shrink-0" aria-hidden />
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        {erreur ? (
+          <EtatVide icone={AlertCircle} titre={erreur}>
+            <Button variant="outline" onClick={charger}>
+              Réessayer
+            </Button>
+          </EtatVide>
+        ) : !valeurs ? (
+          <div className="space-y-4" aria-busy="true">
+            <Skeleton className="h-14 w-2/3 rounded-2xl" />
+            <Skeleton className="h-56 rounded-2xl" />
+            <Skeleton className="h-40 rounded-2xl" />
+          </div>
+        ) : (
+          <Editeur
+            key={section.cle}
+            section={section}
+            enregistrees={valeurs[section.cle] || {}}
+            onEnregistrees={(v) =>
+              setValeurs((tout) => ({ ...tout, [section.cle]: v }))
+            }
+            onModifie={setModifie}
+          />
+        )}
       </div>
-
-      <Tabs defaultValue="general" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="general">Général</TabsTrigger>
-          <TabsTrigger value="social">Réseaux sociaux</TabsTrigger>
-          <TabsTrigger value="email">Email</TabsTrigger>
-        </TabsList>
-
-        {/* General Settings */}
-        <TabsContent value="general">
-          <Card>
-            <CardHeader>
-              <CardTitle>Paramètres généraux</CardTitle>
-              <CardDescription>Configurez les informations de base de votre site.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="siteName">Nom du site</Label>
-                  <Input
-                    id="siteName"
-                    name="siteName"
-                    value={generalSettings.siteName}
-                    onChange={handleGeneralChange}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="tagline">Slogan</Label>
-                  <Input id="tagline" name="tagline" value={generalSettings.tagline} onChange={handleGeneralChange} />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="email">Email de contact</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  value={generalSettings.email}
-                  onChange={handleGeneralChange}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="phone">Téléphone</Label>
-                <Input id="phone" name="phone" value={generalSettings.phone} onChange={handleGeneralChange} />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="address">Adresse</Label>
-                <Textarea
-                  id="address"
-                  name="address"
-                  value={generalSettings.address}
-                  onChange={handleGeneralChange}
-                  rows={3}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>Logo</Label>
-                  <div className="border-2 border-dashed rounded-md p-4 text-center">
-                    <Button variant="outline" size="sm">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Choisir un fichier
-                    </Button>
-                    <p className="text-xs text-muted-foreground mt-2">PNG, JPG ou SVG. Max 1MB.</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Favicon</Label>
-                  <div className="border-2 border-dashed rounded-md p-4 text-center">
-                    <Button variant="outline" size="sm">
-                      <Upload className="h-4 w-4 mr-2" />
-                      Choisir un fichier
-                    </Button>
-                    <p className="text-xs text-muted-foreground mt-2">ICO, PNG. 32x32px recommandé.</p>
-                  </div>
-                </div>
-              </div>
-
-              <Button className="mt-4" onClick={() => handleSaveSettings("general")} disabled={isLoading}>
-                <Save className="h-4 w-4 mr-2" />
-                {isLoading ? "Enregistrement..." : "Enregistrer les modifications"}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Social Media Settings */}
-        <TabsContent value="social">
-          <Card>
-            <CardHeader>
-              <CardTitle>Réseaux sociaux</CardTitle>
-              <CardDescription>Configurez les liens vers vos profils de réseaux sociaux.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <Label htmlFor="facebook">Facebook</Label>
-                <div className="flex items-center">
-                  <Facebook className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <Input
-                    id="facebook"
-                    name="facebook"
-                    value={socialSettings.facebook}
-                    onChange={handleSocialChange}
-                    placeholder="https://facebook.com/votrepage"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="instagram">Instagram</Label>
-                <div className="flex items-center">
-                  <Instagram className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <Input
-                    id="instagram"
-                    name="instagram"
-                    value={socialSettings.instagram}
-                    onChange={handleSocialChange}
-                    placeholder="https://instagram.com/votrecompte"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="youtube">YouTube</Label>
-                <div className="flex items-center">
-                  <Youtube className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <Input
-                    id="youtube"
-                    name="youtube"
-                    value={socialSettings.youtube}
-                    onChange={handleSocialChange}
-                    placeholder="https://youtube.com/votrechaine"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="twitter">Twitter</Label>
-                <div className="flex items-center">
-                  <Twitter className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <Input
-                    id="twitter"
-                    name="twitter"
-                    value={socialSettings.twitter}
-                    onChange={handleSocialChange}
-                    placeholder="https://twitter.com/votrecompte"
-                  />
-                </div>
-              </div>
-
-              <Button className="mt-4" onClick={() => handleSaveSettings("social")} disabled={isLoading}>
-                <Save className="h-4 w-4 mr-2" />
-                {isLoading ? "Enregistrement..." : "Enregistrer les modifications"}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Email Settings */}
-        <TabsContent value="email">
-          <Card>
-            <CardHeader>
-              <CardTitle>Paramètres d'email</CardTitle>
-              <CardDescription>Configurez les paramètres pour l'envoi d'emails.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="smtpHost">Serveur SMTP</Label>
-                  <Input
-                    id="smtpHost"
-                    name="smtpHost"
-                    value={emailSettings.smtpHost}
-                    onChange={handleEmailChange}
-                    placeholder="smtp.example.com"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="smtpPort">Port SMTP</Label>
-                  <Input
-                    id="smtpPort"
-                    name="smtpPort"
-                    value={emailSettings.smtpPort}
-                    onChange={handleEmailChange}
-                    placeholder="587"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="smtpUser">Utilisateur SMTP</Label>
-                  <Input
-                    id="smtpUser"
-                    name="smtpUser"
-                    value={emailSettings.smtpUser}
-                    onChange={handleEmailChange}
-                    placeholder="user@example.com"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="smtpPassword">Mot de passe SMTP</Label>
-                  <Input
-                    id="smtpPassword"
-                    name="smtpPassword"
-                    type="password"
-                    value={emailSettings.smtpPassword}
-                    onChange={handleEmailChange}
-                    placeholder="••••••••"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="fromEmail">Email d'expédition</Label>
-                  <Input
-                    id="fromEmail"
-                    name="fromEmail"
-                    value={emailSettings.fromEmail}
-                    onChange={handleEmailChange}
-                    placeholder="noreply@example.com"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="fromName">Nom d'expédition</Label>
-                  <Input
-                    id="fromName"
-                    name="fromName"
-                    value={emailSettings.fromName}
-                    onChange={handleEmailChange}
-                    placeholder="Votre Nom"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <Label htmlFor="enableEmailNotifications">Activer les notifications par email</Label>
-                <Switch
-                  id="enableEmailNotifications"
-                  checked={emailSettings.enableEmailNotifications}
-                  onCheckedChange={handleEmailSwitchChange}
-                />
-              </div>
-
-              <Button className="mt-4" onClick={() => handleSaveSettings("email")} disabled={isLoading}>
-                <Save className="h-4 w-4 mr-2" />
-                {isLoading ? "Enregistrement..." : "Enregistrer les modifications"}
-              </Button>
-
-              <div className="mt-4 p-4 bg-secondary rounded-md">
-                <div className="flex items-start gap-2">
-                  <Mail className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <h4 className="font-medium">Tester la configuration</h4>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      Envoyez un email de test pour vérifier que votre configuration fonctionne correctement.
-                    </p>
-                    <div className="flex gap-2">
-                      <Input placeholder="email@example.com" className="max-w-xs" />
-                      <Button variant="outline" size="sm">
-                        Envoyer un test
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      {dialogue}
     </div>
-  )
+  );
+}
+
+export default function ParametresPage() {
+  return (
+    <Suspense>
+      <Parametres />
+    </Suspense>
+  );
 }

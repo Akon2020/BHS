@@ -47,7 +47,6 @@ const DEFAUTS_API = {
     motDePasse: EMAIL_PASSWORD || "",
     expediteurEmail: EMAIL || "",
     expediteurNom: "BurningHeart IHS",
-    notificationsActives: true,
   },
   securite: {
     echecsMax: 5,

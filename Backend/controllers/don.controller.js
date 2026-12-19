@@ -1,3 +1,4 @@
+import { parametres } from "../services/parametres.service.js";
 import { filtrePeriode, filtreTexte, filtreValeur, listerAvecPagination } from "../utils/liste.js";
 import { Don } from "../models/index.model.js";
 import transporter from "../config/nodemailer.js";
@@ -42,7 +43,7 @@ export const createDon = async (req, res, next) => {
       await transporter.sendMail({
         from: `"BurningHeart IHS" <${CONTACT_EMAIL}>`,
         to: don.email,
-        subject: "Merci pour votre générosité : Burning Heart",
+        subject: `Merci pour votre générosité : ${parametres("identite").nom}`,
         html: donThankYouTemplate(don.nom, don.montant, don.devise),
       });
     } catch (mailError) {

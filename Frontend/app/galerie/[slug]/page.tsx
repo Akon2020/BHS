@@ -5,6 +5,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import AlbumClient from "./album-client";
 import type { Galerie } from "@/types/user";
+import { lireParametres } from "@/lib/parametres-serveur";
 
 interface AlbumPageProps {
   params: Promise<{ slug: string }>;
@@ -46,30 +47,31 @@ export async function generateMetadata({
   params,
 }: AlbumPageProps): Promise<Metadata> {
   const { slug } = await params;
+  const { identite } = await lireParametres();
   const album = await getAlbumServer(slug);
 
   if (!album) {
     return {
-      title: "Album introuvable | Burning Heart",
+      title: `Album introuvable | ${identite.nom}`,
       robots: { index: false, follow: false },
     };
   }
 
   const description = truncate(
     album.description ||
-      `Les photos de « ${album.titre} », une activité de Burning Heart.`,
+      `Les photos de « ${album.titre} », une activité de ${identite.nom}.`,
   );
   const image = resolveImageUrl(album.imageCouverture);
 
   return {
-    title: `${album.titre} | Galerie Burning Heart`,
+    title: `${album.titre} | Galerie ${identite.nom}`,
     description,
     alternates: { canonical: `/galerie/${album.slug}` },
     openGraph: {
       title: album.titre,
       description,
       url: `/galerie/${album.slug}`,
-      siteName: "Burning Heart",
+      siteName: identite.nom,
       type: "article",
       images: image ? [{ url: image, alt: album.titre }] : undefined,
     },
