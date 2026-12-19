@@ -83,7 +83,7 @@ export default function JournalPage() {
       </div>
       <ListeAdmin<EntreeJournal>
         ressource="journal"
-        parPage={20}
+        parPage={24}
         fixes={{ debut: debut || undefined, fin: fin || undefined }}
         cleLigne={(j) => j.idJournal}
         placeholder="Personne ou élément concerné…"

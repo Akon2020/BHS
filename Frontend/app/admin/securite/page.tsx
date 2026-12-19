@@ -75,7 +75,7 @@ export default function SecuritePage() {
           <ListeAdmin<TentativeConnexion>
             ressource="connexions"
             version={version}
-            parPage={20}
+            parPage={24}
             cleLigne={(c) => c.idTentative}
             placeholder="Email, adresse IP ou code pays…"
             filtres={[
@@ -150,7 +150,7 @@ export default function SecuritePage() {
           <ListeAdmin<Bannissement>
             ressource="bannissements"
             version={version}
-            parPage={20}
+            parPage={24}
             cleLigne={(b) => b.idBannissement}
             onDonnees={(p) => setMoi(p.brut.moi)}
             placeholder="Adresse, nom ou motif…"

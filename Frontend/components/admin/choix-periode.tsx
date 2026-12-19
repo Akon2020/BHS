@@ -18,7 +18,7 @@ export function ChoixPeriode({
     <div
       role="group"
       aria-label={label}
-      className="flex max-w-full overflow-x-auto rounded-lg border bg-card p-0.5"
+      className="flex w-fit max-w-full overflow-x-auto rounded-lg border bg-card p-0.5"
     >
       {options.map(([v, texte]) => (
         <Button

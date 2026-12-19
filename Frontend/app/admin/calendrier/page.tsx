@@ -274,11 +274,12 @@ export default function CalendrierPage() {
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <h2 className="min-w-40 px-3 text-lg font-semibold" aria-live="polite">
+          <h2 className="px-2 text-lg sm:min-w-40 sm:px-3 font-semibold" aria-live="polite">
             {MOIS[Number(mois.slice(5, 7)) - 1]} {mois.slice(0, 4)}
           </h2>
           <Button
             variant="ghost"
+            className="px-2 sm:px-4"
             onClick={() => {
               setMois(`${aujourdhui.slice(0, 7)}-01`);
               setJourOuvert(aujourdhui);

@@ -543,7 +543,7 @@ function Disque() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[13rem_1fr]">
         <nav
           aria-label="Emplacements"
-          className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:px-0"
+          className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:px-0"
         >
           {VUES.map(({ cle, label, icone: Icone }) => (
             <button

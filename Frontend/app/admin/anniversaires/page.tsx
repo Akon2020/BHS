@@ -59,7 +59,9 @@ function FicheAnniversaire({
             {a.jour}
           </span>
           <span className="mt-1 text-xs font-medium">
-            {MOIS[a.mois - 1].slice(0, 4).toLowerCase()}
+            {new Date(2024, a.mois - 1, 1).toLocaleDateString("fr-FR", {
+              month: "short",
+            })}
           </span>
         </div>
         <div className="min-w-0 flex-1">
