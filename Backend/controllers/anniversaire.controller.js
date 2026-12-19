@@ -14,20 +14,55 @@ import {
   notifierTous,
   notifierParRole,
 } from "../utils/notification.service.js";
+import { valideEmail } from "../middlewares/email.middleware.js";
+import { filtreTexte, filtreValeur, lirePagination } from "../utils/liste.js";
+import {
+  TYPES_ANNIVERSAIRE,
+  completerIntentions,
+  dansPeriode,
+  enrichir,
+  groupesAnniversaire,
+  supprimerIntentionsFutures,
+  synchroniserIntention,
+} from "../services/anniversaire.service.js";
 
 /* -------------------------------- CRUD -------------------------------- */
 
 export const getAnniversaires = async (req, res, next) => {
   try {
-    const anniversaires = await Anniversaire.findAll({
+    const { q, mois, periode, groupe, type, actif, tri } = req.query;
+    const fiches = await Anniversaire.findAll({
+      where: {
+        ...filtreTexte(q, ["nom", "email", "typeAutre", "note"]),
+        ...filtreValeur("mois", mois),
+        ...filtreValeur("groupe", groupe),
+        ...filtreValeur("type", type, TYPES_ANNIVERSAIRE),
+        ...(actif === "oui" || actif === "non" ? { actif: actif === "oui" } : {}),
+      },
       order: [
         ["mois", "ASC"],
         ["jour", "ASC"],
       ],
     });
-    return res
-      .status(200)
-      .json({ nombre: anniversaires.length, anniversaires });
+
+    const anniversaires = fiches.filter(dansPeriode(periode)).map((a) => enrichir(a));
+    if (tri === "prochain") {
+      anniversaires.sort((x, y) => x.dansJours - y.dansJours);
+    }
+
+    const p = lirePagination(req.query);
+    return res.status(200).json({
+      nombre: anniversaires.length,
+      total: anniversaires.length,
+      ...(p && {
+        page: p.page,
+        pages: Math.max(Math.ceil(anniversaires.length / p.limit), 1),
+      }),
+      groupes: groupesAnniversaire(),
+      anniversaires: p
+        ? anniversaires.slice(p.offset, p.offset + p.limit)
+        : anniversaires,
+    });
   } catch (error) {
     console.error("Erreur récupération anniversaires :", error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -65,27 +100,67 @@ export const getAnniversairesAVenir = async (req, res, next) => {
   }
 };
 
+const JOURS_MAX = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** Contrôle et nettoie les champs reçus ; renvoie un message si invalide. */
+const lireFiche = (corps, actuelle = {}) => {
+  const v = (champ) => (corps[champ] !== undefined ? corps[champ] : actuelle[champ]);
+  const texte = (champ, max) => {
+    const t = v(champ);
+    return typeof t === "string" ? t.trim().slice(0, max) || null : null;
+  };
+  const booleen = (champ, defaut) => {
+    const b = v(champ);
+    return b === undefined ? defaut : b === true || b === "true";
+  };
+
+  const fiche = {
+    nom: texte("nom", 150),
+    jour: Number(v("jour")),
+    mois: Number(v("mois")),
+    annee: v("annee") ? Number(v("annee")) : null,
+    email: texte("email", 150),
+    note: texte("note", 255),
+    groupe: v("groupe") || groupesAnniversaire()[0]?.cle || "burning_heart",
+    type: v("type") || "naissance",
+    typeAutre: texte("typeAutre", 100),
+    afficherPublic: booleen("afficherPublic", true),
+    actif: booleen("actif", true),
+    delaiRappelJours: Math.max(Number(v("delaiRappelJours") ?? 3) || 0, 0),
+  };
+
+  if (!fiche.nom) return { erreur: "Le nom est requis." };
+  if (!(fiche.mois >= 1 && fiche.mois <= 12)) return { erreur: "Le mois est invalide." };
+  if (!(fiche.jour >= 1 && fiche.jour <= JOURS_MAX[fiche.mois - 1])) {
+    return { erreur: "Ce jour n'existe pas dans le mois choisi." };
+  }
+  if (!TYPES_ANNIVERSAIRE.includes(fiche.type)) {
+    return { erreur: "Le type d'anniversaire est invalide." };
+  }
+  if (fiche.type === "autre" && !fiche.typeAutre) {
+    return { erreur: "Précisez de quel anniversaire il s'agit." };
+  }
+  if (fiche.type !== "autre") fiche.typeAutre = null;
+  if (!groupesAnniversaire().some((g) => g.cle === fiche.groupe)) {
+    return { erreur: "Le groupe choisi n'existe pas." };
+  }
+  if (fiche.email && !valideEmail(fiche.email)) {
+    return { erreur: "Adresse email invalide." };
+  }
+  return { fiche };
+};
+
 export const createAnniversaire = async (req, res, next) => {
   try {
-    const { nom, jour, mois, annee, email, note, delaiRappelJours } = req.body;
-    if (!nom || !jour || !mois) {
-      return res
-        .status(400)
-        .json({ message: "Le nom, le jour et le mois sont requis." });
-    }
-    const anniversaire = await Anniversaire.create({
-      nom,
-      jour: Number(jour),
-      mois: Number(mois),
-      annee: annee ? Number(annee) : null,
-      email: email || null,
-      note: note || null,
-      delaiRappelJours:
-        delaiRappelJours !== undefined ? Number(delaiRappelJours) : 3,
+    const { fiche, erreur } = lireFiche(req.body);
+    if (erreur) return res.status(400).json({ message: erreur });
+
+    const anniversaire = await Anniversaire.create(fiche);
+    await synchroniserIntention(anniversaire);
+    return res.status(201).json({
+      message: "Anniversaire ajouté et intention de prière planifiée",
+      data: enrichir(anniversaire),
     });
-    return res
-      .status(201)
-      .json({ message: "Anniversaire ajouté", data: anniversaire });
   } catch (error) {
     console.error("Erreur création anniversaire :", error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -99,14 +174,15 @@ export const updateAnniversaire = async (req, res, next) => {
     if (!anniversaire)
       return res.status(404).json({ message: "Anniversaire introuvable." });
 
-    const champs = ["nom", "jour", "mois", "annee", "email", "note", "delaiRappelJours", "actif"];
-    for (const c of champs) {
-      if (req.body[c] !== undefined) anniversaire[c] = req.body[c];
-    }
-    await anniversaire.save();
-    return res
-      .status(200)
-      .json({ message: "Anniversaire mis à jour", data: anniversaire });
+    const { fiche, erreur } = lireFiche(req.body, anniversaire);
+    if (erreur) return res.status(400).json({ message: erreur });
+
+    await anniversaire.update(fiche);
+    await synchroniserIntention(anniversaire);
+    return res.status(200).json({
+      message: "Anniversaire mis à jour",
+      data: enrichir(anniversaire),
+    });
   } catch (error) {
     console.error("Erreur maj anniversaire :", error);
     res.status(500).json({ message: "Erreur serveur" });
@@ -119,6 +195,7 @@ export const deleteAnniversaire = async (req, res, next) => {
     const anniversaire = await Anniversaire.findByPk(req.params.id);
     if (!anniversaire)
       return res.status(404).json({ message: "Anniversaire introuvable." });
+    await supprimerIntentionsFutures(anniversaire.idAnniversaire);
     await anniversaire.destroy();
     return res.status(200).json({ message: "Anniversaire supprimé" });
   } catch (error) {
@@ -145,6 +222,13 @@ const sendMailSafe = async ({ bcc, subject, html }) => {
   }
 };
 
+const titreAlerte = (a) =>
+  ({
+    naissance: `Joyeux anniversaire ${a.nom} !`,
+    mariage: `Joyeux anniversaire de mariage, ${a.nom} !`,
+    ordination: `Joyeux anniversaire d'ordination, ${a.nom} !`,
+  })[a.type] || `${a.typeAutre || "Anniversaire"} : ${a.nom}`;
+
 // Vérifie les anniversaires du jour (alerte à tous les abonnés) et à venir
 // (rappel en amont aux admins). Exécutée quotidiennement par le planificateur.
 export const verifierAnniversaires = async () => {
@@ -154,8 +238,14 @@ export const verifierAnniversaires = async () => {
 
   const anniversaires = await Anniversaire.findAll({ where: { actif: true } });
 
-  // Alerte du jour J → tous les abonnés actifs.
-  const dujour = anniversaires.filter((a) => a.jour === jour && a.mois === mois);
+  // Nouvelle année ou fiche ancienne : planifie l'intention manquante.
+  await completerIntentions();
+
+  // Alerte du jour J → tous les abonnés actifs. Une fiche masquée au public
+  // ne donne lieu à aucun envoi général.
+  const dujour = anniversaires.filter(
+    (a) => a.jour === jour && a.mois === mois && a.afficherPublic,
+  );
   if (dujour.length) {
     const abonnes = await Abonne.findAll({
       where: { statut: "actif" },
@@ -165,13 +255,13 @@ export const verifierAnniversaires = async () => {
     for (const a of dujour) {
       await sendMailSafe({
         bcc,
-        subject: `Joyeux anniversaire ${a.nom} !`,
-        html: birthdayAlertTemplate(a.nom),
+        subject: titreAlerte(a),
+        html: birthdayAlertTemplate(a.nom, titreAlerte(a), a.type),
       });
       // Push (additif) : alerte du jour à toute la communauté.
       await notifierTous({
-        titre: `Joyeux anniversaire ${a.nom} !`,
-        corps: "Souhaitons ensemble un bel anniversaire aujourd'hui 🎉",
+        titre: titreAlerte(a),
+        corps: "Portons cette personne dans notre prière aujourd'hui.",
         categorie: "anniversaire",
         donnees: { type: "anniversaire", id: a.idAnniversaire },
       });

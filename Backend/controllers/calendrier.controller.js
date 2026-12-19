@@ -1,10 +1,44 @@
-import { EntreeCalendrier } from "../models/index.model.js";
+import { Op } from "sequelize";
+import { EntreeCalendrier, Utilisateur } from "../models/index.model.js";
+
+const VISIBILITES = ["personnel", "equipe"];
+
+/** Une entrée personnelle n'est modifiable que par son auteur. */
+const entreeAccessible = async (req, res) => {
+  const entree = await EntreeCalendrier.findByPk(req.params.id);
+  const estAuteur = entree?.createdBy === req.user.idUtilisateur;
+  // Même réponse que pour une entrée absente : son existence reste privée.
+  if (!entree || (entree.visibilite === "personnel" && !estAuteur)) {
+    res.status(404).json({ message: "Entrée introuvable." });
+    return null;
+  }
+  if (!estAuteur && req.user.role !== "admin") {
+    res.status(403).json({
+      message: "Seul l'auteur ou un administrateur peut modifier cette entrée.",
+    });
+    return null;
+  }
+  return entree;
+};
 
 /* -------------------------------- CRUD -------------------------------- */
 
 export const getEntrees = async (req, res, next) => {
   try {
     const entrees = await EntreeCalendrier.findAll({
+      where: {
+        [Op.or]: [
+          { visibilite: "equipe" },
+          { createdBy: req.user.idUtilisateur },
+        ],
+      },
+      include: [
+        {
+          model: Utilisateur,
+          as: "createur",
+          attributes: ["idUtilisateur", "nomComplet"],
+        },
+      ],
       order: [
         ["date", "ASC"],
         ["heureDebut", "ASC"],
@@ -20,7 +54,7 @@ export const getEntrees = async (req, res, next) => {
 
 export const createEntree = async (req, res, next) => {
   try {
-    const { titre, description, date, heureDebut, heureFin, lieu, journeeEntiere } =
+    const { titre, description, date, heureDebut, heureFin, lieu, journeeEntiere, visibilite } =
       req.body;
 
     if (!titre || !titre.trim() || !date) {
@@ -39,6 +73,7 @@ export const createEntree = async (req, res, next) => {
       heureFin: allDay ? null : heureFin || null,
       lieu: lieu?.trim() || null,
       journeeEntiere: allDay,
+      visibilite: VISIBILITES.includes(visibilite) ? visibilite : "personnel",
       createdBy: req.user.idUtilisateur,
     });
 
@@ -52,12 +87,13 @@ export const createEntree = async (req, res, next) => {
 
 export const updateEntree = async (req, res, next) => {
   try {
-    const entree = await EntreeCalendrier.findByPk(req.params.id);
-    if (!entree) return res.status(404).json({ message: "Entrée introuvable." });
+    const entree = await entreeAccessible(req, res);
+    if (!entree) return;
 
-    const { titre, description, date, heureDebut, heureFin, lieu, journeeEntiere } =
+    const { titre, description, date, heureDebut, heureFin, lieu, journeeEntiere, visibilite } =
       req.body;
 
+    if (VISIBILITES.includes(visibilite)) entree.visibilite = visibilite;
     if (titre !== undefined) entree.titre = titre.trim();
     if (description !== undefined) entree.description = description?.trim() || null;
     if (date !== undefined) entree.date = date;
@@ -86,8 +122,8 @@ export const updateEntree = async (req, res, next) => {
 
 export const deleteEntree = async (req, res, next) => {
   try {
-    const entree = await EntreeCalendrier.findByPk(req.params.id);
-    if (!entree) return res.status(404).json({ message: "Entrée introuvable." });
+    const entree = await entreeAccessible(req, res);
+    if (!entree) return;
     await entree.destroy();
     return res.status(200).json({ message: "Entrée supprimée" });
   } catch (error) {

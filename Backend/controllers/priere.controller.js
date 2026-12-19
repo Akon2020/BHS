@@ -2,16 +2,16 @@ import { Op } from "sequelize";
 import { DemandePriere, Utilisateur } from "../models/index.model.js";
 import { valideEmail } from "../middlewares/email.middleware.js";
 import { notifierParRole } from "../utils/notification.service.js";
+import { aujourdhui } from "../utils/dates.js";
+import {
+  filtreTexte,
+  filtreValeur,
+  listerAvecPagination,
+} from "../utils/liste.js";
 
 const STATUTS = ["nouvelle", "validee", "archivee"];
 const INTENTION_MIN = 5;
 const INTENTION_MAX = 2000;
-
-// Date du jour à Bukavu (UTC+2), au format YYYY-MM-DD.
-const aujourdhui = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lubumbashi" }).format(
-    new Date(),
-  );
 
 const nettoyer = (valeur, max) =>
   typeof valeur === "string" ? valeur.trim().slice(0, max) : "";
@@ -19,15 +19,11 @@ const nettoyer = (valeur, max) =>
 const dateValide = (valeur) =>
   typeof valeur === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valeur);
 
-/**
- * Vue publique d'une intention : n'expose jamais l'email ni le texte original
- * d'une demande non partagée.
- */
+/** Vue publique d'une intention partagée : n'expose jamais l'email. */
 const versPublic = (demande) => {
-  const partagee = demande.partagePublic || demande.source === "equipe";
   return {
     idDemandePriere: demande.idDemandePriere,
-    prenom: partagee && demande.prenom ? demande.prenom : null,
+    prenom: demande.prenom || null,
     texte: demande.intentionPublique || demande.intention,
     source: demande.source,
   };
@@ -45,9 +41,7 @@ export const getPrieresDuJour = async (req, res, next) => {
       ],
     });
 
-    const publiques = demandes.filter(
-      (d) => d.partagePublic || d.source === "equipe",
-    );
+    const publiques = demandes.filter((d) => d.partagePublic);
 
     return res.status(200).json({
       date,
@@ -117,23 +111,18 @@ export const createDemandePriere = async (req, res, next) => {
 // Admin : liste filtrable + compteurs par statut.
 export const getDemandesPriere = async (req, res, next) => {
   try {
-    const { statut, q, date } = req.query;
-    const where = {};
+    const { statut, q, date, origine } = req.query;
 
-    if (STATUTS.includes(statut)) where.statut = statut;
-    if (dateValide(date)) where.datePriere = date;
-    if (typeof q === "string" && q.trim()) {
-      const motif = `%${q.trim()}%`;
-      where[Op.or] = [
-        { prenom: { [Op.like]: motif } },
-        { email: { [Op.like]: motif } },
-        { intention: { [Op.like]: motif } },
-      ];
-    }
-
-    const [demandes, compteurs] = await Promise.all([
-      DemandePriere.findAll({
-        where,
+    const [{ lignes: demandes, meta }, compteurs] = await Promise.all([
+      listerAvecPagination(DemandePriere, req.query, {
+        where: {
+          ...filtreValeur("statut", statut, STATUTS),
+          ...(dateValide(date) ? { datePriere: date } : {}),
+          ...(origine === "anniversaire"
+            ? { idAnniversaire: { [Op.ne]: null } }
+            : filtreValeur("source", origine, ["visiteur", "equipe"])),
+          ...filtreTexte(q, ["prenom", "email", "intention"]),
+        },
         include: [
           {
             model: Utilisateur,
@@ -141,7 +130,10 @@ export const getDemandesPriere = async (req, res, next) => {
             attributes: ["idUtilisateur", "nomComplet"],
           },
         ],
-        order: [["createdAt", "DESC"]],
+        order: [
+          // Les intentions planifiées se lisent par date de prière.
+          [statut === "validee" ? "datePriere" : "createdAt", statut === "validee" ? "ASC" : "DESC"],
+        ],
       }),
       DemandePriere.count({ group: ["statut"] }),
     ]);
@@ -152,7 +144,8 @@ export const getDemandesPriere = async (req, res, next) => {
     });
 
     return res.status(200).json({
-      nombre: demandes.length,
+      nombre: meta.total,
+      ...meta,
       parStatut,
       aujourdhui: aujourdhui(),
       demandes,
