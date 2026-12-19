@@ -102,6 +102,11 @@ agendaRouter.delete("/creneaux/:id", ...admin, deleteCreneau);
  *     summary: Lister les rendez-vous (admin)
  *     tags: [Agenda]
  *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: query
+ *         name: complet
+ *         schema: { type: integer, enum: [1] }
+ *         description: Renvoie aussi les statuts termine et annule. Sans lui, ils deviennent approuve et refuse (application mobile).
  *     responses:
  *       200: { description: Liste des RDV }
  */

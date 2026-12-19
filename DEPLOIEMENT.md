@@ -47,6 +47,7 @@ HOST_URL="https://api.burningheartihs.org"
 FRONT_URL="https://burningheartihs.org"
 COOKIE_DOMAIN=".burningheartihs.org"   # ← INDISPENSABLE (voir §1)
 DEFAULT_PASSWD=...
+TRUST_PROXY=1                # nombre de proxys devant l'API (1 en général, 2 derrière Cloudflare)
 ```
 
 - `config/env.js` charge `.env.${NODE_ENV}.local` → `npm start` force `NODE_ENV=production`, donc c'est **bien `.env.production.local`** qui est lu.
@@ -61,11 +62,17 @@ npm ci --omit=dev
 npm start
 ```
 
+De nouvelles dépendances sont nécessaires (`exceljs` pour les exports, `geoip-country` pour le pays des visiteurs) : relancer l'installation à chaque mise à jour.
+
+Les nouvelles tables et colonnes sont créées **au démarrage**, sans toucher aux données existantes. Faire tout de même une sauvegarde de la base avant la mise à jour.
+
+`TRUST_PROXY` sert à connaître la vraie adresse des visiteurs. S'il est faux, tous semblent venir de la même adresse : le blocage automatique pourrait alors bloquer tout le monde. Après le déploiement, ouvrir **Sécurité**, onglet *Accès bloqués* : l'adresse affichée doit être la vôtre.
+
 Sur cPanel (« Setup Node.js App ») : *Application root* = `Backend`, *Startup file* = `app.js`, *Mode* = Production, puis **Run NPM Install** et **Restart**. Vérifier que le dossier `uploads/` existe et est inscriptible.
 
 ### 2.3 CORS
 
-Les origines autorisées sont codées dans `Backend/app.js` (`https://burningheartihs.org`, `https://api.burningheartihs.org`, localhost). Si le site est aussi servi sur **`https://www.burningheartihs.org`**, ajouter cette origine **ou** rediriger `www` → domaine nu (recommandé).
+Les origines autorisées sont définies dans `Backend/config/origines.js` (`https://burningheartihs.org`, `https://api.burningheartihs.org`, localhost). Si le site est aussi servi sur **`https://www.burningheartihs.org`**, ajouter cette origine **ou** rediriger `www` → domaine nu (recommandé).
 
 ### 2.4 Contrôle
 
@@ -119,13 +126,17 @@ eas build --profile production --platform all
 5. Se déconnecter → accéder à `/admin` renvoie bien vers `/connexion`.
 6. Tester l'app mobile (connexion + une action authentifiée).
 
+7. Ouvrir **Sécurité**, *Accès bloqués* : vérifier que l'adresse affichée est la vôtre (voir `TRUST_PROXY`).
+8. Ouvrir **Paramètres**, *Envoi des emails*, puis *Envoyer un test*.
+9. Ouvrir **Santé du système** : la base de données doit répondre.
+
 ### Dépannage
 
 | Symptôme | Cause probable | Correctif |
 |---|---|---|
 | Connexion réussie mais retour sur `/connexion` | cookie sans `Domain` partagé | `COOKIE_DOMAIN=".burningheartihs.org"` + redémarrer l'API, puis se reconnecter |
 | Cookie absent après login | site ouvert en `http://` | forcer HTTPS sur le front |
-| Erreur CORS dans la console | origine non listée (ex. `www.`) | ajouter l'origine dans `Backend/app.js` ou rediriger `www` |
+| Erreur CORS dans la console | origine non listée (ex. `www.`) | ajouter l'origine dans `Backend/config/origines.js` ou rediriger `www` |
 | Login appelle `localhost:5500` | build fait avec la mauvaise URL | vérifier `.env.production` puis **rebuild** |
 | `/admin` renvoie toujours vers `/connexion` alors que le cookie est bon | le serveur Next n'atteint pas l'API (DNS/pare-feu sortant) | depuis le serveur front : `curl https://api.burningheartihs.org/` |
 | Encore bloqué après correctif | ancien cookie restant | supprimer les cookies du site, ou navigation privée |

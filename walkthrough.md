@@ -743,3 +743,29 @@ Note : l'entrée 0.1 ci-dessus indiquait à tort que l'export `config` devient `
 - Admin Table de prière : onglets de filtre qui passent à la ligne au lieu de défiler (tous visibles) ; double padding des cartes supprimé (`py-0`), idem pour les cartes d'album.
 
 **Vérifications** (360 px, `scrollWidth = 360` partout) : `/` avec les articles réels de la prod, `/priere`, `/galerie` ; écrans admin Table de prière / Galerie / éditeur d'album rendus sur une route de test temporaire avec données simulées (textes et emails longs) et photos réelles de la base locale. `tsc` propre.
+
+## Lot 5.7 : back-office complet, supervision et paramètres
+
+**Socle commun** (`Frontend/components/admin/`)
+- `liste-admin.tsx` : recherche en tapant, filtres, pagination, tableau ou cartes, états vide, chargement et erreur. Toutes les listes l'utilisent, via `actions/admin.ts`.
+- `page-admin.tsx` (en-tête, cartes de statistiques), `bouton-export.tsx`, `palette-commandes.tsx` (Ctrl+K), `graphique-evolution.tsx`.
+
+**Paramètres**
+- Table `Parametre` : une ligne par section, seulement si elle a été modifiée. Les contenus d'origine sont dans `Frontend/lib/parametres.ts`.
+- `app/admin/settings/schema.ts` décrit les champs ; `champs.tsx` les affiche. Pour rendre un nouveau contenu modifiable : l'ajouter à `PARAMETRES_DEFAUT`, puis au schéma.
+- Après un enregistrement, le cache du site est vidé. Le mot de passe SMTP est chiffré et jamais renvoyé.
+
+**Supervision**
+- Visites : empreinte quotidienne anonyme, sans cookie ni adresse conservée. Pays obtenu localement.
+- Blocages vérifiés par l'API à chaque requête. Impossible de bloquer sa propre adresse ou son propre pays. Les images et fichiers statiques restent servis.
+- Journal : chaque modification faite par un membre connecté.
+
+**Rapports** : `Backend/services/rapports.service.js` décrit les colonnes ; `utils/rapport-export.js` produit le PDF ou l'Excel. Un rapport s'ajoute en une entrée.
+
+**Compatibilité mobile** : l'application installée ne connaît pas les statuts « terminé » et « annulé ». `GET /api/agenda/rendez-vous` les convertit, sauf avec `complet=1`.
+
+**Sécurité** : `/api/auth/reset-password` renvoyait le jeton de réinitialisation dans sa réponse. Corrigé, à déployer rapidement.
+
+**Accueil** : le carrousel charge ses photos une par une et n'avance que si la suivante est reçue. Photos d'origine ramenées à 2400 px.
+
+**Vérifications** : `tsc` et build de production propres, lint backend propre. Essais de l'API en mémoire sur la base locale (statistiques, 22 rapports en PDF et Excel, anniversaire et intention, disque, blocages, paramètres). Écrans contrôlés sur une route temporaire avec données fictives, en 360 et 1440 px, clair et sombre. Non testé connecté. Le lint du frontend ne tourne pas : ESLint n'y est pas configuré.

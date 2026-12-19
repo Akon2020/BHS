@@ -272,6 +272,22 @@ Chaque goal est cochable. Statut : `[ ]` à faire · `[~]` en cours · `[x]` fai
 - [ ] 🔵 À tester en runtime avec la base (dépôt d'une intention, planification, création d'album avec photos) — non testé localement (MySQL arrêté).
 - [ ] 🔵 Mobile : écrans Table de prière / Galerie non réalisés (web uniquement pour l'instant).
 
+### 5.7 Back-office complet, supervision et paramètres  🟢 *(fait)*
+- [x] 🟢 **Anniversaires** : groupes (Burning Heart, Union Bénie, liste modifiable), types (naissance, mariage, ordination, autre à préciser), modale, filtres par semaine, mois, groupe, type et nom, intention de prière créée à la date (nom masquable).
+- [x] 🟢 **Calendrier** : ajout d'un anniversaire, entrées personnelles ou d'équipe.
+- [x] 🟢 **Recherche Ctrl+K** dans l'en-tête, notifications.
+- [x] 🟢 **Listes** : cartes de statistiques, recherche en tapant, filtres, pagination, export sur chaque route.
+- [x] 🟢 **Événements** : album, récit (article ou fichier) et compte rendu liés.
+- [x] 🟢 **Fichiers** : dossiers, glisser-déposer, favoris, récents, corbeille, aperçu.
+- [x] 🟢 **Rendez-vous** : demandes en cartes, semaine de créneaux, ouverture en série, choix du jour puis de l'heure côté public.
+- [x] 🟢 **Témoignages** : page publique de dépôt, relecture avant publication.
+- [x] 🟢 **Supervision** : visites, sécurité et blocages (adresse, compte, pays), journal d'activité, santé du système.
+- [x] 🟢 **Rapports** : 22 rapports en PDF et Excel, avec aperçu et période.
+- [x] 🟢 **Paramètres** : identité, logo, coordonnées, réseaux, couleurs, accueil, menus, pages, dons, textes légaux, référencement, listes, emails, sécurité.
+- [ ] 🔵 À vérifier connecté avec un compte réel (les écrans ont été contrôlés avec des données fictives).
+- [ ] 🔵 Newsletters programmées : `processScheduledNewsletters` n'est jamais appelée, elles ne partent donc pas.
+- [ ] 🔵 Mobile : reprendre ces modules dans l'application.
+
 ---
 
 ## ✅ Definition of Done (par goal)
