@@ -331,7 +331,7 @@ export default function PointagePage() {
   );
 
   const profilName = (id: number) =>
-    profils.find((p) => p.idProfil === id)?.nomComplet || "—";
+    profils.find((p) => p.idProfil === id)?.nomComplet || "-";
 
   return (
     <div className="space-y-6">
@@ -543,7 +543,7 @@ export default function PointagePage() {
                       {profils.map((p) => (
                         <SelectItem key={p.idProfil} value={String(p.idProfil)}>
                           {p.nomComplet}
-                          {p.fonction ? ` — ${p.fonction}` : ""}
+                          {p.fonction ? ` : ${p.fonction}` : ""}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -593,7 +593,7 @@ export default function PointagePage() {
                 <Label htmlFor="heureFin">
                   Heure de fin{" "}
                   <span className="text-xs text-muted-foreground">
-                    (optionnel — sinon pointage simple)
+                    (facultatif, sinon pointage simple)
                   </span>
                 </Label>
                 <Input
@@ -694,7 +694,7 @@ export default function PointagePage() {
                           ? `${Math.floor(p.dureeMinutes / 60)}h${String(
                               p.dureeMinutes % 60,
                             ).padStart(2, "0")}`
-                          : "—"}
+                          : "-"}
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">

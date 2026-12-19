@@ -194,7 +194,7 @@ export default function SentMessagesPage() {
           <DialogHeader>
             <DialogTitle className="break-words">{selected?.sujet}</DialogTitle>
             <DialogDescription>
-              À {selected?.destinataireNom ? `${selected.destinataireNom} — ` : ""}
+              À {selected?.destinataireNom ? `${selected.destinataireNom} : ` : ""}
               {selected?.destinataireEmail}
             </DialogDescription>
           </DialogHeader>

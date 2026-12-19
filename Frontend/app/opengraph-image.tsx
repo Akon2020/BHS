@@ -50,7 +50,7 @@ export default function OpengraphImage() {
             maxWidth: 820,
           }}
         >
-          Apostolat de spiritualité ignatienne — blog, événements et
+          Apostolat de spiritualité ignatienne : blog, événements et
           accompagnement
         </div>
       </div>

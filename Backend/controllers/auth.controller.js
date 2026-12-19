@@ -116,7 +116,7 @@ export const inscription = async (req, res, next) => {
     const salt = await bcrypt.genSalt();
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Rôle forcé à `membre` côté serveur — jamais transmis par le client.
+    // Rôle forcé à `membre` côté serveur : jamais transmis par le client.
     const newUser = await Utilisateur.create({
       nomComplet,
       email,
@@ -182,7 +182,7 @@ export const login = async (req, res, next) => {
     const userWithoutPassword = getUserWithoutPassword(user);
 
     // Le cookie httpOnly reste posé pour le web. On ajoute `token` + `user` au
-    // corps pour les clients sans cookie (mobile, flux Bearer) — ajout additif,
+    // corps pour les clients sans cookie (mobile, flux Bearer) : ajout additif,
     // le web continue de lire `data.userInfo`.
     res.status(200).json({
       message: `Bienvenu ${userWithoutPassword.nomComplet} 👋`,

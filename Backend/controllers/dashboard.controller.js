@@ -299,7 +299,7 @@ export const dashboard = async (_, res, next) => {
     });
     const parProfil = {};
     for (const p of pointagesMoisDetail) {
-      const nom = p.profil?.nomComplet || "—";
+      const nom = p.profil?.nomComplet || "-";
       parProfil[nom] = (parProfil[nom] || 0) + (p.dureeMinutes || 0);
     }
     const topContributeurs = Object.entries(parProfil)

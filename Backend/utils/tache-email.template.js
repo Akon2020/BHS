@@ -35,7 +35,7 @@ const wrapper = (titre, innerRows) => `
   </table>
 `;
 
-// Rappel de tâche — envoyé aux personnes assignées (et au créateur).
+// Rappel de tâche : envoyé aux personnes assignées (et au créateur).
 export const taskReminderTemplate = ({ titre, description, echeanceStr, joursRestants }) => {
   const echeanceLigne =
     joursRestants > 0

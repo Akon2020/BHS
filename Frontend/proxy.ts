@@ -49,7 +49,7 @@ export async function proxy(req: NextRequest) {
 
   if (!user) {
     // Jeton expiré/invalide (ou API injoignable) : sur `/connexion` on laisse
-    // afficher le formulaire — rediriger vers lui-même bouclerait à l'infini.
+    // afficher le formulaire : rediriger vers lui-même bouclerait à l'infini.
     if (isLoginRoute) return NextResponse.next();
     return NextResponse.redirect(new URL("/connexion", req.url));
   }

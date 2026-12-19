@@ -35,7 +35,7 @@ const wrapper = (titre, innerRows) => `
   </table>
 `;
 
-// Alerte du jour J — envoyée à tous les abonnés newsletter.
+// Alerte du jour J : envoyée à tous les abonnés newsletter.
 export const birthdayAlertTemplate = (nom) =>
   wrapper(
     "Joyeux anniversaire ! 🎂",
@@ -46,7 +46,7 @@ export const birthdayAlertTemplate = (nom) =>
     `,
   );
 
-// Rappel en amont — envoyé aux admins / équipe interne.
+// Rappel en amont : envoyé aux admins / équipe interne.
 export const birthdayReminderTemplate = (nom, dateStr, joursRestants) =>
   wrapper(
     "Rappel d'anniversaire à venir",

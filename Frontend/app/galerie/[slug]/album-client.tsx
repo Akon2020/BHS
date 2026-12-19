@@ -107,7 +107,7 @@ export default function AlbumClient({ album }: { album: Galerie }) {
                   >
                     <Image
                       src={src}
-                      alt={photo.legende || `${album.titre} — photo ${i + 1}`}
+                      alt={photo.legende || `${album.titre} : photo ${i + 1}`}
                       width={800}
                       height={600}
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -133,7 +133,7 @@ export default function AlbumClient({ album }: { album: Galerie }) {
           className="max-w-[calc(100%-1rem)] border-none bg-black/95 p-0 text-white sm:max-w-6xl"
         >
           <DialogTitle className="sr-only">
-            {album.titre} — photo {index !== null ? index + 1 : ""} sur{" "}
+            {album.titre} : photo {index !== null ? index + 1 : ""} sur{" "}
             {photos.length}
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -144,7 +144,7 @@ export default function AlbumClient({ album }: { album: Galerie }) {
               <div className="relative h-[75vh] w-full">
                 <Image
                   src={mediaUrl(courante.chemin) as string}
-                  alt={courante.legende || `${album.titre} — photo ${(index ?? 0) + 1}`}
+                  alt={courante.legende || `${album.titre} : photo ${(index ?? 0) + 1}`}
                   fill
                   sizes="100vw"
                   className="object-contain"

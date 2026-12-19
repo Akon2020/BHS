@@ -40,7 +40,7 @@ export interface ChartPalette {
   muted: string;
 }
 
-// Valeurs de repli (thème clair) — utilisées côté serveur avant hydratation.
+// Valeurs de repli (thème clair) : utilisées côté serveur avant hydratation.
 const FALLBACK: ChartPalette = {
   chart1: "oklch(0.42 0.16 15)",
   chart2: "oklch(0.6 0.118 184.704)",

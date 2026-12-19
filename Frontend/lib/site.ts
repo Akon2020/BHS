@@ -1,5 +1,5 @@
 /**
- * Coordonnées officielles de Burning Heart — source unique pour le site,
+ * Coordonnées officielles de Burning Heart : source unique pour le site,
  * les PDF générés côté admin et le JSON-LD. Modifier ici uniquement.
  */
 export const CONTACT_PHONE = "+243898961612";

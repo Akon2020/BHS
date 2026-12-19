@@ -421,7 +421,7 @@ export default function AgendaAdminPage() {
                         {c.heureDebut?.slice(0, 5)} – {c.heureFin?.slice(0, 5)}
                       </TableCell>
                       <TableCell>{c.capacite}</TableCell>
-                      <TableCell>{c.reste ?? "—"}</TableCell>
+                      <TableCell>{c.reste ?? "-"}</TableCell>
                       <TableCell>
                         <Switch
                           checked={c.actif}
@@ -514,7 +514,7 @@ export default function AgendaAdminPage() {
                       </TableCell>
                       <TableCell className="max-w-[200px]">
                         <p className="line-clamp-2 text-sm text-muted-foreground">
-                          {r.motif || "—"}
+                          {r.motif || "-"}
                         </p>
                       </TableCell>
                       <TableCell>

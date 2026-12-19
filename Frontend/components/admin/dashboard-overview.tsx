@@ -33,7 +33,7 @@ const MOIS_COURTS = [
 ];
 
 const formatDate = (iso?: string | null) => {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const [y, m, d] = iso.split("-").map(Number);
   return `${String(d).padStart(2, "0")} ${MOIS_COURTS[m - 1]} ${y}`;
 };

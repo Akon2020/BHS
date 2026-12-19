@@ -8,12 +8,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 const SLIDES = [
   { src: "/images/bg.jpg", alt: "Burning Heart" },
   { src: "/images/photodugroupe.jpg", alt: "Le groupe Burning Heart" },
-  { src: "/images/image-1.jpg", alt: "Burning Heart — image 1" },
-  { src: "/images/image-2.jpg", alt: "Burning Heart — image 2" },
-  { src: "/images/image-3.jpg", alt: "Burning Heart — image 3" },
-  { src: "/images/image-4.jpg", alt: "Burning Heart — image 4" },
-  { src: "/images/image-5.jpg", alt: "Burning Heart — image 5" },
-  { src: "/images/image-6.jpg", alt: "Burning Heart — image 6" },
+  { src: "/images/image-1.jpg", alt: "Burning Heart : image 1" },
+  { src: "/images/image-2.jpg", alt: "Burning Heart : image 2" },
+  { src: "/images/image-3.jpg", alt: "Burning Heart : image 3" },
+  { src: "/images/image-4.jpg", alt: "Burning Heart : image 4" },
+  { src: "/images/image-5.jpg", alt: "Burning Heart : image 5" },
+  { src: "/images/image-6.jpg", alt: "Burning Heart : image 6" },
 ] as const;
 
 const INTERVAL = 6000;

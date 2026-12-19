@@ -336,7 +336,7 @@ const syncModels = async () => {
       }
     };
 
-    // Backfill événements — paiement + champs personnalisés (Lot 3.7).
+    // Backfill événements : paiement + champs personnalisés (Lot 3.7).
     await addColumnIfMissing("evenements", "estPayant", {
       type: DataTypes.BOOLEAN,
       allowNull: false,
@@ -360,7 +360,7 @@ const syncModels = async () => {
       allowNull: true,
     });
 
-    // Backfill inscriptions — statut de paiement + réponses personnalisées.
+    // Backfill inscriptions : statut de paiement + réponses personnalisées.
     await addColumnIfMissing("inscriptionsevenements", "statutPaiement", {
       type: DataTypes.ENUM("non_paye", "partiel", "paye", "accepte_non_paye"),
       allowNull: false,

@@ -11,9 +11,9 @@ export interface IcsItem {
   location?: string;
   /** Date au format AAAA-MM-JJ. */
   date: string;
-  /** Heure de début HH:MM(:SS) — ignorée si `allDay`. */
+  /** Heure de début HH:MM(:SS) : ignorée si `allDay`. */
   heureDebut?: string;
-  /** Heure de fin HH:MM(:SS) — optionnelle. */
+  /** Heure de fin HH:MM(:SS) : optionnelle. */
   heureFin?: string;
   /** Événement sur la journée entière (anniversaires). */
   allDay?: boolean;

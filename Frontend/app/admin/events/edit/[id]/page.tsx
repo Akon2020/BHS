@@ -526,7 +526,7 @@ export default function EditEventPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium">Nombre d'abonnés</span>
                   <Badge>
-                    {actifAbonnesCount !== null ? actifAbonnesCount : "—"}
+                    {actifAbonnesCount !== null ? actifAbonnesCount : "-"}
                   </Badge>
                 </div>
               </div>

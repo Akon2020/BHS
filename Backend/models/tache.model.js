@@ -63,7 +63,7 @@ const Tache = db.define(
       allowNull: false,
       defaultValue: 1,
     },
-    // Dernière date (AAAA-MM-JJ) où un rappel a été envoyé — évite les doublons.
+    // Dernière date (AAAA-MM-JJ) où un rappel a été envoyé : évite les doublons.
     dernierRappel: {
       type: DataTypes.DATEONLY,
       allowNull: true,

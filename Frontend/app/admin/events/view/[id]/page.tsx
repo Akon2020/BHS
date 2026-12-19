@@ -662,7 +662,7 @@ export default function ViewEventAdminPage() {
         <StatCard
           icon={Percent}
           label="Taux de remplissage"
-          value={tauxRemplissage !== null ? `${tauxRemplissage}%` : "—"}
+          value={tauxRemplissage !== null ? `${tauxRemplissage}%` : "-"}
         />
       </div>
 
@@ -799,15 +799,15 @@ export default function ViewEventAdminPage() {
                             .toUpperCase()}
                         </span>
                         <span>
-                          {ins.utilisateur?.nomComplet || ins.nomComplet || "—"}
+                          {ins.utilisateur?.nomComplet || ins.nomComplet || "-"}
                         </span>
                       </div>
                     </td>
                     <td className="p-3">
-                      {ins.utilisateur?.email || ins.email || "—"}
+                      {ins.utilisateur?.email || ins.email || "-"}
                     </td>
-                    <td className="p-3">{ins.telephone || "—"}</td>
-                    <td className="p-3">{ins.sexe || "—"}</td>
+                    <td className="p-3">{ins.telephone || "-"}</td>
+                    <td className="p-3">{ins.sexe || "-"}</td>
                     <td className="p-3">
                       <Badge
                         variant={ins.utilisateur ? "default" : "secondary"}
@@ -1084,7 +1084,7 @@ export default function ViewEventAdminPage() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              {partialFor?.nomComplet} — montant attendu : {event?.montant}{" "}
+              {partialFor?.nomComplet} : montant attendu : {event?.montant}{" "}
               {event?.devise}.
             </p>
             <Input
@@ -1175,7 +1175,7 @@ export default function ViewEventAdminPage() {
                             </a>
                           ) : (
                             <span className="break-words text-right font-medium">
-                              {val || "—"}
+                              {val || "-"}
                             </span>
                           )}
                         </div>

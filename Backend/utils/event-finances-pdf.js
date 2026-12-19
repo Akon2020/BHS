@@ -31,7 +31,7 @@ const drawHeader = (doc, { event, generatedAt }) => {
     .text(
       `Événement du ${new Date(event.dateEvenement).toLocaleDateString(
         "fr-FR",
-      )} · ${event.lieu || "—"}`,
+      )} · ${event.lieu || "-"}`,
       40,
       142,
     )
@@ -163,7 +163,7 @@ export const generateEventFinancesPdf = (stream, data) => {
     inscriptions.map((i) => ({
       nom: i.nomComplet,
       email: i.email,
-      telephone: i.telephone || "—",
+      telephone: i.telephone || "-",
       statut: STATUT_LABEL[i.statutPaiement] || i.statutPaiement,
       montant: `${i.montantPaye || 0} ${event.devise}`,
     })),
@@ -173,7 +173,7 @@ export const generateEventFinancesPdf = (stream, data) => {
     .fontSize(8)
     .fillColor(MUTED)
     .text(
-      "Burning Heart IHS · Pèlerins avec le Christ — Rapport financier confidentiel",
+      "Burning Heart IHS · Pèlerins avec le Christ : Rapport financier confidentiel",
       40,
       y + 6,
     );

@@ -189,7 +189,7 @@ export function RegisterEventModal({
               value={answers[champ.id] || ""}
               onChange={(e) => setVal(e.target.value)}
             >
-              <option value="">— Choisir —</option>
+              <option value="">Choisir</option>
               {(champ.options || []).map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
@@ -262,7 +262,7 @@ export function RegisterEventModal({
           {estPayant && (
             <div className="rounded-md border border-primary/20 bg-primary/5 p-3 text-sm">
               Événement <strong>payant</strong>
-              {montant != null ? ` — ${montant} ${devise}` : ""}. Vous recevrez
+              {montant != null ? ` : ${montant} ${devise}` : ""}. Vous recevrez
               un email pour régler le montant ; votre billet suivra après
               paiement.
             </div>

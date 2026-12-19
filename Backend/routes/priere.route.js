@@ -16,7 +16,7 @@ import {
  * @swagger
  * tags:
  *   name: Prieres
- *   description: Table de prière — intentions du jour et demandes des visiteurs
+ *   description: Table de prière : intentions du jour et demandes des visiteurs
  */
 
 const priereRouter = Router();

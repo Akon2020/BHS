@@ -216,7 +216,7 @@ export default function DonsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
-                    {d.montant ? `${d.montant} ${d.devise}` : "—"}
+                    {d.montant ? `${d.montant} ${d.devise}` : "-"}
                   </TableCell>
                   <TableCell>{MOYEN_LABEL[d.moyen] || d.moyen}</TableCell>
                   <TableCell>

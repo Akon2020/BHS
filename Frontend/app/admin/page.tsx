@@ -385,7 +385,7 @@ export default function AdminDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Timer className="h-4 w-4 text-primary" />
-              Heures pointées — 6 mois
+              Heures pointées : 6 mois
             </CardTitle>
           </CardHeader>
           <CardContent>

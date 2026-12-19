@@ -119,8 +119,8 @@ export const generatePointagePdf = (stream, data) => {
   let y = drawHeader(doc, {
     titre:
       data.scope === "individuel"
-        ? `Pointage — ${data.profil?.nomComplet || ""}`
-        : "Pointage — Récapitulatif global",
+        ? `Pointage : ${data.profil?.nomComplet || ""}`
+        : "Pointage : Récapitulatif global",
     periodeLabel: data.periodeLabel,
     generatedAt: data.generatedAt,
   });

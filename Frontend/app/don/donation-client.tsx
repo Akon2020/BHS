@@ -34,7 +34,7 @@ import { MOBILE_MONEY_NUMBER } from "@/lib/site";
 
 const MOBILE_MONEY = MOBILE_MONEY_NUMBER;
 
-// Coordonnées bancaires — à compléter avec les vraies informations.
+// Coordonnées bancaires : à compléter avec les vraies informations.
 const BANK_DETAILS = [
   { label: "Bénéficiaire", value: "Burning Heart" },
   { label: "Banque", value: "À compléter" },

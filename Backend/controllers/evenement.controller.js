@@ -802,7 +802,7 @@ export const registerToEvent = async (req, res, next) => {
             event.titre,
             new Date(event.dateEvenement).toLocaleDateString("fr-FR"),
             event.lieu,
-            event.montant != null ? `${event.montant} ${event.devise}` : "—",
+            event.montant != null ? `${event.montant} ${event.devise}` : "-",
           ),
         });
       } catch (mailError) {

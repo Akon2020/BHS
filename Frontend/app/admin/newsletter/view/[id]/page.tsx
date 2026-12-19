@@ -164,7 +164,7 @@ export default function ViewNewsletterPage() {
             <p className="text-lg font-medium">
               {newsletter.dateEnvoi
                 ? new Date(newsletter.dateEnvoi).toLocaleString()
-                : "—"}
+                : "-"}
             </p>
           </CardContent>
         </Card>

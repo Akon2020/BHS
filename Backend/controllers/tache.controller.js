@@ -383,7 +383,7 @@ export const verifierRappelsTaches = async () => {
   return { aujourdhui, tachesTraitees: taches.length, rappelsEnvoyes: envoyes };
 };
 
-// Déclenchement manuel (admin) — utile pour tester.
+// Déclenchement manuel (admin) : utile pour tester.
 export const declencherRappelsTaches = async (req, res, next) => {
   try {
     const resume = await verifierRappelsTaches();

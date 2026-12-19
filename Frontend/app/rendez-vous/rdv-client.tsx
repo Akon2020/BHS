@@ -325,7 +325,7 @@ export default function RdvClient() {
                             variant="ghost"
                             item={{
                               uid: `rdv-${r.idRendezVous}@burningheart`,
-                              title: "Rendez-vous — Burning Heart",
+                              title: "Rendez-vous : Burning Heart",
                               description: r.motif || undefined,
                               date: r.date,
                               heureDebut: r.heureDebut,

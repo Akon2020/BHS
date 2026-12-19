@@ -86,7 +86,7 @@ export const generateRecuPDF = async ({ event, inscription }) => {
           "Date événement",
           new Date(event.dateEvenement).toLocaleDateString("fr-FR"),
         ],
-        ["Lieu", event.lieu || "—"],
+        ["Lieu", event.lieu || "-"],
         [
           "Statut",
           estPartiel ? "Partiellement payé" : "Payé",
@@ -132,7 +132,7 @@ export const generateRecuPDF = async ({ event, inscription }) => {
         .fontSize(9)
         .fillColor(MUTED)
         .text(
-          "Merci pour votre confiance — Burning Heart IHS · Pèlerins avec le Christ",
+          "Merci pour votre confiance : Burning Heart IHS · Pèlerins avec le Christ",
           50,
           452,
         );

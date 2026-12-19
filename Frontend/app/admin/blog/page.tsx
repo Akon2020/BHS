@@ -62,9 +62,9 @@ export default function BlogAdminPage() {
         title: blog.titre,
         excerpt: blog.extrait || "",
         date: new Date(blog.createdAt).toLocaleDateString(),
-        author: blog.auteur?.nomComplet || "—",
+        author: blog.auteur?.nomComplet || "-",
         status: blog.statut === "publie" ? "publie" : "brouillon",
-        category: blog.categorie?.nomCategorie ?? "—",
+        category: blog.categorie?.nomCategorie ?? "-",
         views: blog.nombreVues ?? 0,
       }));
 

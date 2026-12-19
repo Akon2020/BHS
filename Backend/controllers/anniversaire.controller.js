@@ -35,7 +35,7 @@ export const getAnniversaires = async (req, res, next) => {
   }
 };
 
-// Prochains anniversaires pour l'app (membres connectés) — sans l'année de naissance.
+// Prochains anniversaires pour l'app (membres connectés) : sans l'année de naissance.
 export const getAnniversairesAVenir = async (req, res, next) => {
   try {
     const now = new Date(Date.now() + 2 * 60 * 60 * 1000); // UTC+2
@@ -216,7 +216,7 @@ export const verifierAnniversaires = async () => {
   return { jour, mois, dujour: dujour.length, rappels };
 };
 
-// Déclenchement manuel (admin) — utile pour tester.
+// Déclenchement manuel (admin) : utile pour tester.
 export const declencherVerification = async (req, res, next) => {
   try {
     const resume = await verifierAnniversaires();

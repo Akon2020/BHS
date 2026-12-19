@@ -49,7 +49,7 @@ export const hasAccessToPage = (
   const allowedPages = ADMIN_PAGE_PERMISSIONS[userRole] ?? [];
 
   // Chemin exact autorisé, ou commençant par un chemin autorisé.
-  // La racine `/admin` (tableau de bord) ne matche qu'en exact — sinon elle
+  // La racine `/admin` (tableau de bord) ne matche qu'en exact : sinon elle
   // accorderait par préfixe l'accès à toutes les sous-pages `/admin/*`.
   return allowedPages.some(
     (page) =>

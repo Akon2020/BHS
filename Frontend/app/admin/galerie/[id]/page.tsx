@@ -463,7 +463,7 @@ export default function GalerieEditeurPage() {
                 <div>
                   <p className="mb-3 text-sm text-muted-foreground">
                     {nouvelles.length} photo{nouvelles.length > 1 ? "s" : ""}{" "}
-                    prête{nouvelles.length > 1 ? "s" : ""} à l&apos;envoi — cliquez sur
+                    prête{nouvelles.length > 1 ? "s" : ""} à l&apos;envoi : cliquez sur
                     « {estNouveau ? "Créer l'album" : "Enregistrer"} ».
                   </p>
                   <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">

@@ -35,13 +35,13 @@ export const createDon = async (req, res, next) => {
       await transporter.sendMail({
         from: `"BurningHeart IHS" <${EMAIL}>`,
         to: CONTACT_EMAIL,
-        subject: `Nouvelle intention de don — ${don.nom}`,
+        subject: `Nouvelle intention de don : ${don.nom}`,
         html: donIntentionAdminTemplate(don),
       });
       await transporter.sendMail({
         from: `"BurningHeart IHS" <${CONTACT_EMAIL}>`,
         to: don.email,
-        subject: "Merci pour votre générosité — Burning Heart",
+        subject: "Merci pour votre générosité : Burning Heart",
         html: donThankYouTemplate(don.nom, don.montant, don.devise),
       });
     } catch (mailError) {

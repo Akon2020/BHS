@@ -356,7 +356,7 @@ const computeStats = async ({ periode = "mensuel", anchor }) => {
     if (!parProfil.has(key)) {
       parProfil.set(key, {
         idProfil: p.idProfil,
-        nomComplet: p.profil?.nomComplet || "—",
+        nomComplet: p.profil?.nomComplet || "-",
         fonction: p.profil?.fonction || "",
         presences: 0,
         tempsMinutes: 0,
@@ -465,8 +465,8 @@ export const exportPdf = async (req, res, next) => {
         sessions: pointages.map((p) => ({
           date: p.date,
           heureDebut: p.heureDebut,
-          heureFin: p.heureFin || "—",
-          duree: p.dureeMinutes ? formatDuree(p.dureeMinutes) : "—",
+          heureFin: p.heureFin || "-",
+          duree: p.dureeMinutes ? formatDuree(p.dureeMinutes) : "-",
           note: p.note || "",
         })),
       });
@@ -492,7 +492,7 @@ export const exportPdf = async (req, res, next) => {
       },
       recap: recap.map((r) => ({
         nomComplet: r.nomComplet,
-        fonction: r.fonction || "—",
+        fonction: r.fonction || "-",
         presences: r.presences,
         temps: formatDuree(r.tempsMinutes),
       })),

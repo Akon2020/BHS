@@ -102,7 +102,7 @@ export function IntentionsListe({
             >
               {i.source === "equipe"
                 ? "Intention de la communauté"
-                : `— ${i.prenom || "Anonyme"}`}
+                : `- ${i.prenom || "Anonyme"}`}
             </p>
           </li>
         ))}
