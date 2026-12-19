@@ -2,16 +2,20 @@ import { Utilisateur } from "../models/index.model.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import {
-  DEFAULT_PASSWD,
   EMAIL,
   FRONT_URL,
   JWT_SECRET,
+  NODE_ENV,
 } from "../config/env.js";
 import transporter from "../config/nodemailer.js";
 import {
   resetPasswordEmailTemplate,
   welcomeEmailTemplate,
 } from "../utils/email.template.js";
+import {
+  bannissementCompte,
+  enregistrerTentative,
+} from "../services/securite.service.js";
 import { valideEmail } from "../middlewares/email.middleware.js";
 import {
   generateToken,
@@ -153,17 +157,40 @@ export const inscription = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ message: "L'email et le mot de passe sont requis." });
+    }
     const user = await Utilisateur.findOne({ where: { email } });
     if (!user || !(await bcrypt.compare(password, user.password))) {
+      await enregistrerTentative(req, {
+        email,
+        idUtilisateur: user?.idUtilisateur,
+        reussie: false,
+        motif: "identifiants",
+      });
       return res
         .status(401)
         .json({ message: "Email ou mot de passe incorrect" });
     }
 
-    const isDefaultPassword = await bcrypt.compare(
-      DEFAULT_PASSWD,
-      user.password
-    );
+    if (await bannissementCompte(user.idUtilisateur)) {
+      await enregistrerTentative(req, {
+        email,
+        idUtilisateur: user.idUtilisateur,
+        reussie: false,
+        motif: "compte_banni",
+      });
+      return res
+        .status(403)
+        .json({ message: "Ce compte est suspendu. Contactez un administrateur." });
+    }
+    await enregistrerTentative(req, {
+      email,
+      idUtilisateur: user.idUtilisateur,
+      reussie: true,
+    });
 
     // if (isDefaultPassword) {
     //   return res.status(403).json({
@@ -230,9 +257,10 @@ export const resetPassword = async (req, res, next) => {
     res.status(200).json({
       message:
         "Un email de réinitialisation vous a été envoyé! Consultez votre boîte mail",
-      dev: {
-        resetUrl: `${FRONT_URL}/connexion/reset?token=${resetToken}`,
-      },
+      // Jamais hors développement : ce lien donne accès au compte.
+      ...(NODE_ENV === "development" && {
+        dev: { resetUrl: `${FRONT_URL}/connexion/reset?token=${resetToken}` },
+      }),
     });
   } catch (error) {
     res.status(500).json({

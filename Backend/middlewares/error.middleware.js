@@ -1,6 +1,7 @@
 import fs from "fs";
 import { NODE_ENV } from "../config/env.js";
 import winston from "winston";
+import { enregistrerErreur } from "../services/supervision.service.js";
 
 const logger = winston.createLogger({
   level: "error",
@@ -40,9 +41,9 @@ const handleDatabaseError = (err, res) => {
 };
 
 const errorMiddleware = (err, req, res, next) => {
-  if (res.headersSent) {
-    return next(err);
-  }
+  enregistrerErreur(err, req);
+  // La plupart des contrôleurs ont déjà répondu 500 avant d'arriver ici.
+  if (res.headersSent) return undefined;
 
   logger.error({
     time: `${new Date().toDateString()} | ${new Date().toLocaleTimeString()}`,
@@ -72,7 +73,7 @@ const errorMiddleware = (err, req, res, next) => {
       return res.status(403).json({ message: "Token expiré" });
     default:
       return res.status(500).json({
-        message: "Internal Server Error",
+        message: "Erreur serveur",
         error: NODE_ENV === "development" ? err.message : undefined,
       });
   }

@@ -1,6 +1,8 @@
 import cron from "node-cron";
 import { verifierAnniversaires } from "../controllers/anniversaire.controller.js";
 import { verifierRappelsTaches } from "../controllers/tache.controller.js";
+import { completerIntentions } from "../services/anniversaire.service.js";
+import { purgerHistorique } from "../services/supervision.service.js";
 
 // Démarre les tâches planifiées (rappels/alertes).
 export const startScheduler = () => {
@@ -30,6 +32,21 @@ export const startScheduler = () => {
       }
     },
     { timezone: "Africa/Lubumbashi" },
+  );
+
+  // Chaque nuit à 03:00 : purge des données au-delà de la durée de conservation.
+  cron.schedule(
+    "0 3 * * *",
+    () =>
+      purgerHistorique().catch((e) =>
+        console.error("Erreur purge de l'historique :", e.message),
+      ),
+    { timezone: "Africa/Lubumbashi" },
+  );
+
+  // Au démarrage : intentions de prière des anniversaires déjà enregistrés.
+  completerIntentions().catch((e) =>
+    console.error("Erreur intentions d'anniversaire :", e.message),
   );
 
   console.log(

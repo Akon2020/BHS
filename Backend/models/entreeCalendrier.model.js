@@ -39,6 +39,12 @@ const EntreeCalendrier = db.define(
       allowNull: false,
       defaultValue: false,
     },
+    // "personnel" : visible par son auteur ; "equipe" : par toute l'équipe.
+    visibilite: {
+      type: DataTypes.ENUM("personnel", "equipe"),
+      allowNull: false,
+      defaultValue: "equipe",
+    },
     createdBy: {
       type: DataTypes.INTEGER,
       allowNull: false,

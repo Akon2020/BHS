@@ -40,6 +40,11 @@ const Galerie = db.define(
       allowNull: false,
       defaultValue: "brouillon",
     },
+    // Événement associé (facultatif).
+    idEvenement: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
     createdBy: {
       type: DataTypes.INTEGER,
       allowNull: true,

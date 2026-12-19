@@ -36,11 +36,17 @@ const wrapper = (titre, innerRows) => `
 `;
 
 // Alerte du jour J : envoyée à tous les abonnés newsletter.
-export const birthdayAlertTemplate = (nom) =>
+const OCCASIONS = {
+  naissance: "l'anniversaire",
+  mariage: "l'anniversaire de mariage",
+  ordination: "l'anniversaire d'ordination",
+};
+
+export const birthdayAlertTemplate = (nom, titre = "Joyeux anniversaire !", type = "naissance") =>
   wrapper(
-    "Joyeux anniversaire ! 🎂",
+    titre,
     `
-      <tr><td style="color:#555555;font-size:16px;line-height:1.6;padding-bottom:16px;">Aujourd'hui, la communauté Burning Heart célèbre l'anniversaire de <strong>${escapeHtml(nom)}</strong>.</td></tr>
+      <tr><td style="color:#555555;font-size:16px;line-height:1.6;padding-bottom:16px;">Aujourd'hui, la communauté Burning Heart célèbre ${OCCASIONS[type] || "un jour important"} de <strong>${escapeHtml(nom)}</strong>.</td></tr>
       <tr><td style="color:#555555;font-size:15px;padding-bottom:24px;">Joignez-vous à nous pour lui souhaiter une belle journée et de nombreuses bénédictions. 🙏</td></tr>
       <tr><td style="color:#555555;font-size:15px;">Avec toute notre affection,<br>L'équipe BurningHeart</td></tr>
     `,

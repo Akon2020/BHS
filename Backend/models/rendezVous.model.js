@@ -48,7 +48,14 @@ const RendezVous = db.define(
       allowNull: true,
     },
     statut: {
-      type: DataTypes.ENUM("en_attente", "approuve", "refuse", "reprogramme"),
+      type: DataTypes.ENUM(
+        "en_attente",
+        "approuve",
+        "refuse",
+        "reprogramme",
+        "termine",
+        "annule",
+      ),
       allowNull: false,
       defaultValue: "en_attente",
     },

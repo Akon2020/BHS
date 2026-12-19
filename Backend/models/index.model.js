@@ -32,6 +32,14 @@ import PreferenceNotification from "./preferenceNotification.model.js";
 import DemandePriere from "./demandePriere.model.js";
 import Galerie from "./galerie.model.js";
 import PhotoGalerie from "./photoGalerie.model.js";
+import Dossier from "./dossier.model.js";
+import Parametre from "./parametre.model.js";
+import Visite from "./visite.model.js";
+import JournalActivite from "./journalActivite.model.js";
+import TentativeConnexion from "./tentativeConnexion.model.js";
+import Bannissement from "./bannissement.model.js";
+import ErreurSysteme from "./erreurSysteme.model.js";
+import { mettreAJourSchema } from "./miseAJourSchema.js";
 
 // Blog associations
 Blog.belongsTo(Utilisateur, { foreignKey: "idAuteur", as: "auteur" });
@@ -300,6 +308,45 @@ PhotoGalerie.belongsTo(Galerie, {
   onDelete: "CASCADE",
 });
 
+// Contenus rattachés à un événement (facultatif)
+for (const [Modele, alias] of [
+  [Galerie, "galeries"],
+  [Blog, "articles"],
+  [Fichier, "documents"],
+]) {
+  Modele.belongsTo(Evenement, {
+    foreignKey: "idEvenement",
+    as: "evenement",
+    constraints: false,
+  });
+  Evenement.hasMany(Modele, {
+    foreignKey: "idEvenement",
+    as: alias,
+    constraints: false,
+  });
+}
+
+// Gestionnaire de fichiers
+Fichier.belongsTo(Dossier, {
+  foreignKey: "idDossier",
+  as: "dossier",
+  constraints: false,
+});
+
+// Intention de prière issue d'un anniversaire
+DemandePriere.belongsTo(Anniversaire, {
+  foreignKey: "idAnniversaire",
+  as: "anniversaire",
+  constraints: false,
+});
+
+// Auteur d'une entrée de calendrier ou d'un bannissement
+Bannissement.belongsTo(Utilisateur, {
+  foreignKey: "createdBy",
+  as: "createur",
+  constraints: false,
+});
+
 // Synchronisation des modèles
 const syncModels = async () => {
   try {
@@ -376,6 +423,8 @@ const syncModels = async () => {
       allowNull: true,
     });
 
+    await mettreAJourSchema(queryInterface);
+
     console.log("Modèles synchronisés avec succès");
   } catch (error) {
     console.error("Erreur lors de la synchronisation des modèles:", error);
@@ -416,5 +465,12 @@ export {
   DemandePriere,
   Galerie,
   PhotoGalerie,
+  Dossier,
+  Parametre,
+  Visite,
+  JournalActivite,
+  TentativeConnexion,
+  Bannissement,
+  ErreurSysteme,
   syncModels,
 };

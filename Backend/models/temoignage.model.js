@@ -27,9 +27,19 @@ const Temoignage = db.define(
       allowNull: true,
     },
     statut: {
-      type: DataTypes.ENUM("brouillon", "publie"),
+      type: DataTypes.ENUM("brouillon", "publie", "en_attente", "refuse"),
       allowNull: false,
       defaultValue: "brouillon",
+    },
+    // Coordonnées du déposant, jamais affichées publiquement.
+    email: {
+      type: DataTypes.STRING(150),
+      allowNull: true,
+    },
+    source: {
+      type: DataTypes.ENUM("admin", "public"),
+      allowNull: false,
+      defaultValue: "admin",
     },
     ordre: {
       type: DataTypes.INTEGER,

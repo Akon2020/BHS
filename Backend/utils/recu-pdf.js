@@ -1,3 +1,4 @@
+import { cheminLogo } from "./logo.js";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import fs from "fs";
@@ -40,7 +41,7 @@ export const generateRecuPDF = async ({ event, inscription }) => {
       doc.pipe(stream);
 
       // En-tête
-      const logo = path.join(process.cwd(), "public", "logo.png");
+      const logo = cheminLogo();
       if (fs.existsSync(logo)) doc.image(logo, 50, 45, { width: 46 });
       doc.fontSize(18).fillColor(PRIMARY).text("BURNING HEART", 108, 50);
       doc.fontSize(10).fillColor(MUTED).text("Pèlerins avec le Christ", 108, 72);

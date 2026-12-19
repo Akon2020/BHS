@@ -49,6 +49,11 @@ const DemandePriere = db.define(
       allowNull: false,
       defaultValue: "visiteur",
     },
+    // Renseigné quand l'intention provient d'une fiche anniversaire.
+    idAnniversaire: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
     traitePar: {
       type: DataTypes.INTEGER,
       allowNull: true,

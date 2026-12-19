@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../config/env.js";
+import { bannissementCompte } from "../services/securite.service.js";
 import { Utilisateur } from "../models/index.model.js";
 import { getUserWithoutPassword } from "../utils/user.utils.js";
 
@@ -39,6 +40,12 @@ export const authenticationJWT = async (req, res, next) => {
       return res
         .status(401)
         .json({ message: "Utilisateur non trouvé ou compte désactivé." });
+    }
+
+    if (await bannissementCompte(user.idUtilisateur)) {
+      return res
+        .status(403)
+        .json({ message: "Ce compte est suspendu.", banni: true });
     }
 
     req.user = user;

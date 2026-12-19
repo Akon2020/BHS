@@ -20,11 +20,11 @@ const Fichier = db.define(
     },
     description: {
       type: DataTypes.TEXT,
-      allowNull: false,
+      allowNull: true,
     },
     idCategorie: {
       type: DataTypes.INTEGER,
-      allowNull: false,
+      allowNull: true,
       references: {
         model: "categories",
         key: "idCategorie",
@@ -58,6 +58,30 @@ const Fichier = db.define(
       type: DataTypes.BIGINT,
       allowNull: false,
       defaultValue: 0,
+    },
+    // Emplacement dans le gestionnaire de fichiers (vide = racine).
+    idDossier: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    favori: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    supprimeLe: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      comment: "Date de mise à la corbeille",
+    },
+    // Événement associé (facultatif) et rôle du document.
+    idEvenement: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    lienEvenement: {
+      type: DataTypes.ENUM("recit", "compte_rendu"),
+      allowNull: true,
     },
     createdBy: {
       type: DataTypes.INTEGER,

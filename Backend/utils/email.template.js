@@ -1,3 +1,4 @@
+import { parametres } from "../services/parametres.service.js";
 const currentYear = new Date().getFullYear();
 
 const escapeHtml = (value = "") =>
@@ -45,9 +46,9 @@ export const welcomeEmailTemplate = (nom, email, url) => {
       </p>
 
       <div style="text-align: center; margin: 15px 0;">
-        <a href="mailto:contact@burningheartihs.org" 
+        <a href="mailto:${parametres("contact").email}" 
            style="background-color: #a42223; color: #fff; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
-          contact@burningheartihs.org
+          ${parametres("contact").email}
         </a>
       </div>
 
@@ -184,13 +185,13 @@ export const confirmationReceptionEmailTemplate = (nom, sujet, url) => {
   
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="LinkedIn" style="vertical-align: middle;">
               </a>
             </td>
@@ -274,13 +275,13 @@ export const contactReplyEmailTemplate = (
 
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="YouTube" style="vertical-align: middle;">
               </a>
             </td>
@@ -525,13 +526,13 @@ export const identitySubmissionConfirmationTemplate = (
 
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="YouTube" style="vertical-align: middle;">
               </a>
             </td>
@@ -608,13 +609,13 @@ export const newsletterEmailTemplate = (
   
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="LinkedIn" style="vertical-align: middle;">
               </a>
             </td>
@@ -694,13 +695,13 @@ export const newsletterSubscriptionConfirmationTemplate = (nom, url) => {
 
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="LinkedIn" style="vertical-align: middle;">
               </a>
             </td>
@@ -804,13 +805,13 @@ export const eventPublishedNotificationTemplate = (
           <!-- Social Icons -->
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="YouTube" style="vertical-align: middle;">
               </a>
             </td>
@@ -906,13 +907,13 @@ export const eventRegistrationConfirmationTemplate = (
 
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="LinkedIn" style="vertical-align: middle;">
               </a>
             </td>
@@ -1024,13 +1025,13 @@ export const eventRegistrationWithPDFTemplate = (
           <!-- Social Icons -->
           <tr>
             <td align="center" style="padding: 10px 0;">
-              <a href="https://facebook.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").facebook}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/733/733547.png" alt="Facebook" style="vertical-align: middle;">
               </a>
-              <a href="https://instagram.com/burningheart87" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").instagram}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/2111/2111463.png" alt="Instagram" style="vertical-align: middle;">
               </a>
-              <a href="https://youtube.com/@burningheart-bhis" style="margin: 0 8px;">
+              <a href="${parametres("reseaux").youtube}" style="margin: 0 8px;">
                 <img src="https://cdn-icons-png.flaticon.com/24/1384/1384060.png" alt="YouTube" style="vertical-align: middle;">
               </a>
             </td>

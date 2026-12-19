@@ -1,3 +1,4 @@
+import { cheminLogo } from "./logo.js";
 import PDFDocument from "pdfkit";
 import fs from "fs";
 import path from "path";
@@ -17,11 +18,9 @@ export const generateIdentityPDF = async ({ ficheIdentite }) => {
   const PRIMARY = "#a42223";
   const TEXT = "#111111";
   const MUTED = "#666666";
-  const BORDER = "#e5e7eb";
-  const BG_LIGHT = "#f9fafb";
 
   // Header
-  doc.image("public/logo.png", 40, 30, { width: 60 });
+  doc.image(cheminLogo(), 40, 30, { width: 60 });
   doc.fontSize(18).fillColor(PRIMARY).text("BURNING HEART", 110, 35);
   doc.fontSize(11).fillColor(MUTED).text("Pèlerins avec le Christ", 110, 58);
 

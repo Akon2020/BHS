@@ -1,3 +1,4 @@
+import { cheminLogo } from "./logo.js";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import fs from "fs";
@@ -27,7 +28,7 @@ export const generateEventTicketPDF = async ({ event, inscription }) => {
 
   doc.roundedRect(40, 80, 515, 230, 12).lineWidth(1).stroke(BORDER);
 
-  const logo = path.join(process.cwd(), "public", "logo.png");
+  const logo = cheminLogo();
   if (fs.existsSync(logo)) doc.image(logo, 60, 95, { width: 60 });
 
   doc.fontSize(18).fillColor(PRIMARY).text("BURNING HEART", 130, 95);

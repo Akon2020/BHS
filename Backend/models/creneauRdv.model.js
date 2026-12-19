@@ -26,6 +26,15 @@ const CreneauRdv = db.define(
       allowNull: false,
       defaultValue: 1,
     },
+    lieu: {
+      type: DataTypes.STRING(150),
+      allowNull: true,
+    },
+    // Identifiant commun aux créneaux générés en une fois.
+    serie: {
+      type: DataTypes.STRING(40),
+      allowNull: true,
+    },
     actif: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

@@ -1,6 +1,6 @@
+import { cheminLogo } from "./logo.js";
 import PDFDocument from "pdfkit";
 import fs from "fs";
-import path from "path";
 
 const PRIMARY = "#a42223";
 const TEXT = "#111111";
@@ -8,11 +8,11 @@ const MUTED = "#666666";
 const BORDER = "#e5e7eb";
 const LIGHT = "#f7f7f7";
 
-const LOGO_PATH = path.join(process.cwd(), "public", "logo.png");
+
 
 const drawHeader = (doc, { titre, periodeLabel, generatedAt }) => {
-  if (fs.existsSync(LOGO_PATH)) {
-    doc.image(LOGO_PATH, 40, 40, { width: 48 });
+  if (fs.existsSync(cheminLogo())) {
+    doc.image(cheminLogo(), 40, 40, { width: 48 });
   }
   doc.fontSize(18).fillColor(PRIMARY).text("BURNING HEART", 100, 44);
   doc.fontSize(10).fillColor(MUTED).text("Pèlerins avec le Christ", 100, 66);
