@@ -45,3 +45,15 @@ export const formatDateLongue = (dateIso?: string | null): string => {
     year: "numeric",
   });
 };
+
+/** Date et heure courtes FR : « 2 nov. 2026, 14:05 ». */
+export const formatDateHeure = (date?: string | null): string =>
+  date
+    ? new Date(date).toLocaleString("fr-FR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
