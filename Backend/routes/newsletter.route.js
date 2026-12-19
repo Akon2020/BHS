@@ -118,7 +118,6 @@ newsletterRouter.get(
  *               - titreInterne
  *               - objetMail
  *               - contenu
- *               - writedBy
  *             properties:
  *               titreInterne:
  *                 type: string
@@ -132,8 +131,7 @@ newsletterRouter.get(
  *               dateProgrammee:
  *                 type: string
  *                 format: date-time
- *               writedBy:
- *                 type: integer
+ *                 description: Requise et à venir si le statut est programme. L'envoi part à cette heure.
  *     responses:
  *       201:
  *         description: Newsletter créée avec succès
@@ -158,8 +156,10 @@ newsletterRouter.post(
  *         schema:
  *           type: integer
  *     responses:
- *       200:
- *         description: Newsletter envoyée avec succès
+ *       202:
+ *         description: Envoi démarré en arrière-plan
+ *       409:
+ *         description: Un envoi est déjà en cours
  */
 newsletterRouter.post(
   "/:id/send",
@@ -209,9 +209,19 @@ newsletterRouter.get(
  *         application/json:
  *           schema:
  *             type: object
+ *             properties:
+ *               titreInterne: { type: string }
+ *               objetMail: { type: string }
+ *               contenu: { type: string }
+ *               statut: { type: string, enum: [brouillon, programme] }
+ *               dateProgrammee: { type: string, format: date-time }
  *     responses:
  *       200:
  *         description: Newsletter mise à jour
+ *       400:
+ *         description: Date absente ou passée, ou newsletter déjà envoyée
+ *       409:
+ *         description: Envoi en cours
  */
 newsletterRouter.put(
   "/:id",

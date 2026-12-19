@@ -769,3 +769,18 @@ Note : l'entrée 0.1 ci-dessus indiquait à tort que l'export `config` devient `
 **Accueil** : le carrousel charge ses photos une par une et n'avance que si la suivante est reçue. Photos d'origine ramenées à 2400 px.
 
 **Vérifications** : `tsc` et build de production propres, lint backend propre. Essais de l'API en mémoire sur la base locale (statistiques, 22 rapports en PDF et Excel, anniversaire et intention, disque, blocages, paramètres). Écrans contrôlés sur une route temporaire avec données fictives, en 360 et 1440 px, clair et sombre. Non testé connecté. Le lint du frontend ne tourne pas : ESLint n'y est pas configuré.
+
+## Newsletters programmées
+
+**Cause** : la fonction d'envoi existait mais rien ne l'appelait, et on ne choisissait qu'un jour, sans heure. Le lien « Modifier » menait à une page inexistante.
+
+**Modifications**
+- `Backend/services/newsletter.service.js` : le planificateur vérifie chaque minute les newsletters dont l'heure est venue. Si plusieurs instances de l'API tournent, une seule envoie.
+- Plus de 24 h de retard : la newsletter retourne aux brouillons et les administrateurs sont prévenus, rien ne part tout seul.
+- Envoi coupé par un redémarrage : repris après 15 minutes, sans doublon pour les abonnés déjà servis (au pire, l'email en cours au moment de la coupure).
+- Aucun email parti (panne SMTP) : retour aux brouillons au lieu de « envoyée ».
+- Pendant l'envoi, `dateEnvoi` sert de témoin d'activité ; modification et suppression sont refusées.
+- Front : `components/admin/editeur-newsletter.tsx` sert à créer et à modifier (`/admin/newsletter/[id]/edit`).
+- Hors production l'envoi automatique est inactif, car la base locale contient de vrais abonnés. `NEWSLETTERS_PROGRAMMEES=true` l'active.
+
+**Vérifications** : essais sur la base locale avec un faux transport d'emails (heure venue, double déclenchement, retard, reprise, panne, envoi manuel), lignes supprimées ensuite. `tsc`, build et lint backend propres. Aucun vrai email envoyé.

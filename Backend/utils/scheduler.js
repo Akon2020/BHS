@@ -2,7 +2,15 @@ import cron from "node-cron";
 import { verifierAnniversaires } from "../controllers/anniversaire.controller.js";
 import { verifierRappelsTaches } from "../controllers/tache.controller.js";
 import { completerIntentions } from "../services/anniversaire.service.js";
+import { traiterNewslettersProgrammees } from "../services/newsletter.service.js";
 import { purgerHistorique } from "../services/supervision.service.js";
+
+// Une base locale est souvent une copie de la vraie : hors production, les
+// newsletters programmées ne partent que si on le demande, pour ne pas écrire
+// deux fois aux abonnés.
+const ENVOI_NEWSLETTERS =
+  process.env.NODE_ENV === "production" ||
+  process.env.NEWSLETTERS_PROGRAMMEES === "true";
 
 // Démarre les tâches planifiées (rappels/alertes).
 export const startScheduler = () => {
@@ -43,6 +51,17 @@ export const startScheduler = () => {
       ),
     { timezone: "Africa/Lubumbashi" },
   );
+
+  // Chaque minute : newsletters dont l'heure est venue, envois interrompus.
+  if (ENVOI_NEWSLETTERS) {
+    cron.schedule("* * * * *", () =>
+      traiterNewslettersProgrammees().catch((e) =>
+        console.error("Erreur newsletters programmées :", e.message),
+      ),
+    );
+  } else {
+    console.log("Newsletters programmées : envoi automatique inactif hors production");
+  }
 
   // Au démarrage : intentions de prière des anniversaires déjà enregistrés.
   completerIntentions().catch((e) =>

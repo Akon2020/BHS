@@ -14,6 +14,7 @@ import {
   NewsletterStatsResponse,
 } from "@/types/user";
 
+import { formatDateHeure } from "@/lib/media";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -160,11 +161,17 @@ export default function ViewNewsletterPage() {
         <Card>
           <CardContent className="pt-6 text-center">
             <Calendar className="h-8 w-8 text-primary mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">Date d’envoi</p>
+            <p className="text-sm text-muted-foreground">
+              {newsletter.statut === "programme"
+                ? "Envoi prévu"
+                : "Date d’envoi"}
+            </p>
             <p className="text-lg font-medium">
-              {newsletter.dateEnvoi
-                ? new Date(newsletter.dateEnvoi).toLocaleString()
-                : "-"}
+              {formatDateHeure(
+                newsletter.statut === "programme"
+                  ? newsletter.dateProgrammee
+                  : newsletter.dateEnvoi,
+              ) || "Non envoyée"}
             </p>
           </CardContent>
         </Card>

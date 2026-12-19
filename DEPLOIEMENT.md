@@ -70,6 +70,8 @@ Les nouvelles tables et colonnes sont créées **au démarrage**, sans toucher a
 
 Sur cPanel (« Setup Node.js App ») : *Application root* = `Backend`, *Startup file* = `app.js`, *Mode* = Production, puis **Run NPM Install** et **Restart**. Vérifier que le dossier `uploads/` existe et est inscriptible.
 
+Les newsletters programmées, les rappels et les alertes partent du serveur de l'API : il doit **tourner en permanence**. Certains hébergements cPanel endorment l'application sans visite. Dans ce cas, créer une tâche Cron toutes les 5 minutes : `curl -s https://api.burningheartihs.org/ > /dev/null`.
+
 ### 2.3 CORS
 
 Les origines autorisées sont définies dans `Backend/config/origines.js` (`https://burningheartihs.org`, `https://api.burningheartihs.org`, localhost). Si le site est aussi servi sur **`https://www.burningheartihs.org`**, ajouter cette origine **ou** rediriger `www` → domaine nu (recommandé).

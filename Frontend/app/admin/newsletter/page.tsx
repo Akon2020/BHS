@@ -5,14 +5,14 @@ import { Eye, Mail, Pencil, Plus, Send, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { deleteNewsletter, sendNewsletter } from "@/actions/newsletter";
-import { BadgeStatut } from "@/components/admin/badge-statut";
+import { BadgeStatut, Pastille } from "@/components/admin/badge-statut";
 import { BoutonExport } from "@/components/admin/bouton-export";
 import { BoutonIcone } from "@/components/admin/bouton-icone";
 import { useConfirmation } from "@/components/admin/confirmation";
 import { ListeAdmin } from "@/components/admin/liste-admin";
 import { CartesStats, EnTetePage } from "@/components/admin/page-admin";
 import { useGestionListe } from "@/hooks/useGestionListe";
-import { formatDateCourte } from "@/lib/media";
+import { formatDateCourte, formatDateHeure } from "@/lib/media";
 import type { Newsletter } from "@/types/user";
 
 export default function NewsletterAdminPage() {
@@ -82,13 +82,21 @@ export default function NewsletterAdminPage() {
               </div>
             ),
           },
-          { titre: "Statut", rendu: (n) => <BadgeStatut statut={n.statut} /> },
+          {
+            titre: "Statut",
+            rendu: (n) =>
+              n.statut !== "envoye" && n.dateEnvoi ? (
+                <Pastille ton="info">Envoi en cours</Pastille>
+              ) : (
+                <BadgeStatut statut={n.statut} />
+              ),
+          },
           { titre: "Envois réussis", rendu: (n) => n.destinataires ?? 0 },
           {
             titre: "Date",
             rendu: (n) =>
               n.statut === "programme"
-                ? `Prévue le ${formatDateCourte(n.dateProgrammee)}`
+                ? `Prévue le ${formatDateHeure(n.dateProgrammee)}`
                 : formatDateCourte(n.dateEnvoi || n.createdAt),
           },
         ]}
@@ -99,15 +107,15 @@ export default function NewsletterAdminPage() {
               icone={Eye}
               href={`/admin/newsletter/view/${n.idNewsletter}`}
             />
-            {n.statut === "brouillon" && (
+            {n.statut !== "envoye" && !n.dateEnvoi && (
               <>
                 <BoutonIcone
-                  label="Modifier"
+                  label={n.statut === "programme" ? "Reprogrammer" : "Modifier"}
                   icone={Pencil}
                   href={`/admin/newsletter/${n.idNewsletter}/edit`}
                 />
                 <BoutonIcone
-                  label="Envoyer"
+                  label="Envoyer maintenant"
                   icone={Send}
                   onClick={() => envoyer(n)}
                 />

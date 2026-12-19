@@ -6,10 +6,22 @@ import {
   Abonne,
   Utilisateur,
 } from "../models/index.model.js";
-import { Op } from "sequelize";
-import transporter from "../config/nodemailer.js";
-import { EMAIL, FRONT_URL } from "../config/env.js";
-import { newsletterEmailTemplate } from "../utils/email.template.js";
+import { demarrerEnvoi, envoiEnCours } from "../services/newsletter.service.js";
+
+/** Contrôle l'état demandé : brouillon, ou programmé à une date à venir. */
+const lireProgrammation = ({ statut, dateProgrammee }) => {
+  if (statut !== "programme") {
+    return { valeurs: { statut: "brouillon", dateProgrammee: null } };
+  }
+  const date = new Date(dateProgrammee || NaN);
+  if (Number.isNaN(date.getTime())) {
+    return { erreur: "Choisissez la date et l'heure d'envoi." };
+  }
+  if (date <= new Date()) {
+    return { erreur: "La date d'envoi est déjà passée." };
+  }
+  return { valeurs: { statut, dateProgrammee: date } };
+};
 
 export const getAllNewsletters = async (req, res, next) => {
   try {
@@ -113,8 +125,6 @@ export const createNewsletter = async (req, res, next) => {
       titreInterne,
       objetMail,
       contenu,
-      statut = "brouillon",
-      dateProgrammee,
     } = req.body;
 
     const userId = req.user?.idUtilisateur;
@@ -125,12 +135,14 @@ export const createNewsletter = async (req, res, next) => {
       });
     }
 
+    const { valeurs, erreur } = lireProgrammation(req.body);
+    if (erreur) return res.status(400).json({ message: erreur });
+
     const newsletter = await Newsletter.create({
       titreInterne,
       objetMail,
       contenu,
-      statut,
-      dateProgrammee: statut === "programme" ? dateProgrammee : null,
+      ...valeurs,
       writedBy: userId,
     });
 
@@ -159,7 +171,29 @@ export const updateNewsletter = async (req, res, next) => {
       });
     }
 
-    await newsletter.update(req.body);
+    if (envoiEnCours(newsletter)) {
+      return res.status(409).json({
+        message: "L'envoi est en cours, la newsletter ne peut plus être modifiée.",
+      });
+    }
+
+    const modifications = {};
+    for (const champ of ["titreInterne", "objetMail", "contenu"]) {
+      if (req.body[champ] === undefined) continue;
+      if (!String(req.body[champ]).trim()) {
+        return res.status(400).json({ message: "Champs obligatoires manquants" });
+      }
+      modifications[champ] = req.body[champ];
+    }
+    if (req.body.statut !== undefined || req.body.dateProgrammee !== undefined) {
+      const { valeurs, erreur } = lireProgrammation({
+        statut: newsletter.statut,
+        ...req.body,
+      });
+      if (erreur) return res.status(400).json({ message: erreur });
+      Object.assign(modifications, valeurs);
+    }
+    await newsletter.update(modifications);
 
     res.status(200).json({
       message: "Newsletter mise à jour",
@@ -171,81 +205,6 @@ export const updateNewsletter = async (req, res, next) => {
   }
 };
 
-
-// Envoi effectif en arrière-plan : met à jour chaque ligne de suivi (attente -> envoye/echec).
-const runNewsletterSend = async (newsletter, abonnes) => {
-  for (const abonne of abonnes) {
-    try {
-      const unsubscribeUrl = `${FRONT_URL}/unsubscribe/${abonne.idAbonne}`;
-      await transporter.sendMail({
-        from: `"BurningHeart IHS" <${EMAIL}>`,
-        to: abonne.email,
-        subject: newsletter.objetMail,
-        html: newsletterEmailTemplate(
-          abonne.nomComplet,
-          newsletter.objetMail,
-          newsletter.contenu,
-          unsubscribeUrl,
-        ),
-      });
-      await NewsletterAbonne.update(
-        { statut: "envoye", dateEnvoi: new Date() },
-        {
-          where: {
-            idNewsletter: newsletter.idNewsletter,
-            idAbonne: abonne.idAbonne,
-          },
-        },
-      );
-    } catch (err) {
-      console.error(`Erreur envoi newsletter à ${abonne.email}:`, err.message);
-      await NewsletterAbonne.update(
-        { statut: "echec" },
-        {
-          where: {
-            idNewsletter: newsletter.idNewsletter,
-            idAbonne: abonne.idAbonne,
-          },
-        },
-      );
-    }
-  }
-  await newsletter.update({ statut: "envoye", dateEnvoi: new Date() });
-};
-
-// Prépare le suivi et démarre le job (non bloquant). Retourne le résultat du démarrage.
-const startNewsletterSend = async (newsletter) => {
-  if (newsletter.statut === "envoye") {
-    return { started: false, reason: "deja_envoye" };
-  }
-  const enAttente = await NewsletterAbonne.count({
-    where: { idNewsletter: newsletter.idNewsletter, statut: "attente" },
-  });
-  if (enAttente > 0) return { started: false, reason: "en_cours" };
-
-  const abonnes = await Abonne.findAll({ where: { statut: "actif" } });
-  if (abonnes.length === 0) return { started: false, reason: "aucun_abonne" };
-
-  // Repart d'une base propre + crée les lignes de suivi (attente).
-  await NewsletterAbonne.destroy({
-    where: { idNewsletter: newsletter.idNewsletter },
-  });
-  await NewsletterAbonne.bulkCreate(
-    abonnes.map((a) => ({
-      idNewsletter: newsletter.idNewsletter,
-      idAbonne: a.idAbonne,
-      statut: "attente",
-    })),
-  );
-
-  // Job en arrière-plan (non attendu) : la requête peut répondre immédiatement.
-  runNewsletterSend(newsletter, abonnes).catch((e) =>
-    console.error("Erreur job newsletter:", e.message),
-  );
-
-  return { started: true, total: abonnes.length };
-};
-
 export const sendNewsletter = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -254,7 +213,7 @@ export const sendNewsletter = async (req, res, next) => {
       return res.status(404).json({ message: "Newsletter introuvable" });
     }
 
-    const result = await startNewsletterSend(newsletter);
+    const result = await demarrerEnvoi(newsletter);
     if (!result.started) {
       const map = {
         deja_envoye: [400, "Newsletter déjà envoyée"],
@@ -313,20 +272,6 @@ export const getNewsletterProgress = async (req, res, next) => {
   }
 };
 
-export const processScheduledNewsletters = async () => {
-  const newsletters = await Newsletter.findAll({
-    where: {
-      statut: "programme",
-      dateProgrammee: { [Op.lte]: new Date() },
-    },
-  });
-
-  for (const newsletter of newsletters) {
-    await startNewsletterSend(newsletter);
-  }
-};
-
-
 export const deleteNewsletter = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -334,6 +279,12 @@ export const deleteNewsletter = async (req, res, next) => {
     const newsletter = await Newsletter.findByPk(id);
     if (!newsletter) {
       return res.status(404).json({ message: "Newsletter introuvable" });
+    }
+
+    if (envoiEnCours(newsletter)) {
+      return res.status(409).json({
+        message: "L'envoi est en cours, la newsletter ne peut pas être supprimée.",
+      });
     }
 
     await NewsletterAbonne.destroy({ where: { idNewsletter: id } });
