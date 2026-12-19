@@ -22,6 +22,14 @@ export function HeroCarousel({ images, duree, assombrir }: HeroCarouselProps) {
     1 - Math.min(Math.max(Number(assombrir) || 0, 0), 90) / 100;
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
+  // Images déjà reçues : la suivante n'est demandée qu'après l'actuelle, pour
+  // ménager les connexions lentes.
+  const [recues, setRecues] = useState<number[]>([]);
+  const suivante = (current + 1) % Math.max(nombre, 1);
+  const suivanteRecue = recues.includes(suivante);
+
+  const marquerRecue = (index: number) =>
+    setRecues((r) => (r.includes(index) ? r : [...r, index]));
 
   const goTo = useCallback(
     (index: number) => {
@@ -33,10 +41,10 @@ export function HeroCarousel({ images, duree, assombrir }: HeroCarouselProps) {
   const next = useCallback(() => goTo(current + 1), [current, goTo]);
   const prev = useCallback(() => goTo(current - 1), [current, goTo]);
 
-  // Avance automatique ; l'intervalle repart à chaque
-  // changement (manuel ou auto) pour laisser le temps de lecture complet.
+  // Avance automatique, une fois l'image suivante reçue ; l'intervalle repart à
+  // chaque changement pour laisser le temps de lecture complet.
   useEffect(() => {
-    if (paused || nombre < 2) return;
+    if (paused || nombre < 2 || !suivanteRecue) return;
     const id = setTimeout(
       () => {
         setCurrent((c) => (c + 1) % nombre);
@@ -44,7 +52,7 @@ export function HeroCarousel({ images, duree, assombrir }: HeroCarouselProps) {
       Math.max(Number(duree) || 6, 2) * 1000,
     );
     return () => clearTimeout(id);
-  }, [current, paused, nombre, duree]);
+  }, [current, paused, nombre, duree, suivanteRecue]);
 
   return (
     <div
@@ -53,20 +61,29 @@ export function HeroCarousel({ images, duree, assombrir }: HeroCarouselProps) {
       onMouseLeave={() => setPaused(false)}
     >
       {/* Images empilées, fondu enchaîné */}
-      {slides.map((slide, i) => (
-        <Image
-          key={slide.src}
-          src={slide.src}
-          alt={slide.alt}
-          fill
-          priority={i === 0}
-          sizes="100vw"
-          style={{ filter: `brightness(${luminosite})` }}
-          className={`object-cover transition-opacity duration-1000 ease-in-out ${
-            i === current ? "opacity-100" : "opacity-0"
-          }`}
-        />
-      ))}
+      {slides.map(
+        (slide, i) =>
+          (i === current ||
+            recues.includes(i) ||
+            (i === suivante && recues.includes(current))) && (
+            <Image
+              key={i}
+              src={slide.src}
+              alt={slide.alt}
+              fill
+              priority={i === 0}
+              loading={i === 0 ? undefined : "eager"}
+              sizes="100vw"
+              onLoad={() => marquerRecue(i)}
+              // Une image introuvable ne doit pas arrêter le carrousel.
+              onError={() => marquerRecue(i)}
+              style={{ filter: `brightness(${luminosite})` }}
+              className={`object-cover transition-opacity duration-1000 ease-in-out ${
+                i === current ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ),
+      )}
 
       {nombre > 1 && (
         <>
@@ -90,9 +107,9 @@ export function HeroCarousel({ images, duree, assombrir }: HeroCarouselProps) {
 
           {/* Points de navigation (retour à une image déjà passée) */}
           <div className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2.5">
-            {slides.map((slide, i) => (
+            {slides.map((_, i) => (
               <button
-                key={slide.src}
+                key={i}
                 type="button"
                 onClick={() => goTo(i)}
                 aria-label={`Aller à l'image ${i + 1}`}
