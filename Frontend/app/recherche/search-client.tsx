@@ -16,8 +16,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { rechercheGlobale } from "@/actions/recherche";
 import type { RechercheResponse } from "@/types/user";
+import { useParametres } from "@/contexts/parametres-context";
 
 export default function SearchClient() {
+  const { pages } = useParametres();
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialQ = searchParams.get("q") || "";
@@ -67,10 +69,10 @@ export default function SearchClient() {
     <div className="space-y-8">
       <div>
         <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
-          Recherche
+          {pages.recherche.titre}
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Trouvez des articles, événements et ressources.
+          {pages.recherche.texte}
         </p>
       </div>
 

@@ -1,154 +1,105 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Facebook,
-  Instagram,
-  Mail,
-  MapPin,
-  Phone,
-  Youtube,
-} from "lucide-react";
+import { Mail, MapPin, Phone } from "lucide-react";
 import { NewsletterSubscribeForm } from "@/components/newsletter-subscribe-form";
-import { CONTACT_PHONE, CONTACT_PHONE_DISPLAY } from "@/lib/site";
+import { IconeReseau, RESEAUX } from "@/components/reseaux";
+import { useParametres } from "@/contexts/parametres-context";
+import { mediaUrl } from "@/lib/media";
+import { LOGO_DEFAUT } from "@/lib/parametres";
+
+const lienTelephone = (numero: string) => `tel:${numero.replace(/[^+\d]/g, "")}`;
 
 export function Footer() {
+  const { identite, contact, reseaux, navigation } = useParametres();
+  const actifs = RESEAUX.filter((r) => reseaux[r.cle]);
+
   return (
     <footer className="border-t bg-muted/30">
       <div className="mx-auto max-w-7xl px-4 py-12 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-4">
-          <div className="lg:col-span-1">
-            <Link href="/" className="flex items-center">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <Link href="/" className="inline-flex items-center">
               <Image
-                src="/images/logon.png"
-                alt="Burning Heart"
+                src={mediaUrl(identite.logo) || LOGO_DEFAUT}
+                alt={identite.nom}
                 width={100}
                 height={100}
                 className="h-16 w-auto"
               />
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Communauté dédiée à raviver la flamme de l'espérance dans vos
-              coeur. Rejoignez notre communauté pour grandir spirituellement,
-              trouver du soutien et discerner la volonté de Dieu dans votre vie.
+              {identite.presentation}
             </p>
-            <div className="mt-6 flex gap-3">
-              <Link
-                href="https://www.facebook.com/burningheart87"
-                className="rounded-full bg-background p-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Facebook className="h-5 w-5" />
-              </Link>
-              <Link
-                href="https://www.instagram.com/burningheart87"
-                className="rounded-full bg-background p-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Instagram className="h-5 w-5" />
-              </Link>
-              <Link
-                href="https://www.youtube.com/@burningheart-bhis"
-                className="rounded-full bg-background p-2 text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Youtube className="h-5 w-5" />
-              </Link>
-            </div>
+            {actifs.length > 0 && (
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {actifs.map((r) => (
+                  <li key={r.cle}>
+                    <a
+                      href={reseaux[r.cle]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={r.nom}
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-background text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <IconeReseau cle={r.cle} className="h-5 w-5" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold">Liens Rapides</h3>
+            <h3 className="text-sm font-semibold">Liens rapides</h3>
             <ul className="mt-4 space-y-3">
-              <li>
-                <Link
-                  href="/a-propos"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  À propos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/services"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Services
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/events"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Événements
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/galerie"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Galerie
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/priere"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Table de prière
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/blog"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Blog
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact"
-                  className="text-sm text-muted-foreground hover:text-foreground"
-                >
-                  Contact
-                </Link>
-              </li>
+              {navigation.liensPied
+                .filter((l) => l.visible)
+                .map((l) => (
+                  <li key={l.lien + l.nom}>
+                    <Link
+                      href={l.lien}
+                      className="text-sm text-muted-foreground hover:text-foreground"
+                    >
+                      {l.nom}
+                    </Link>
+                  </li>
+                ))}
             </ul>
           </div>
 
           <div>
             <h3 className="text-sm font-semibold">Contact</h3>
-            <ul className="mt-4 space-y-3">
-              <li className="flex items-start gap-2 text-sm text-muted-foreground">
-                <MapPin className="h-5 w-5 shrink-0 text-primary" />
-                <span>
-                  259 Avenue Patrice Emery Lumumba, Q. Nyalukemba, Bukavu,
-                  République Démocratique du Congo
-                </span>
-              </li>
-              <li className="flex items-center gap-2 text-sm">
-                <Phone className="h-5 w-5 shrink-0 text-primary" />
-                <a
-                  href={`tel:${CONTACT_PHONE}`}
-                  className="text-muted-foreground transition-colors duration-200 hover:text-primary hover:underline"
-                >
-                  {CONTACT_PHONE_DISPLAY}
-                </a>
-              </li>
-              <li className="flex items-center gap-2 text-sm">
-                <Mail className="h-5 w-5 shrink-0 text-primary" />
-                <a
-                  href="mailto:contact@burningheartihs.org"
-                  className="text-muted-foreground transition-colors duration-200 hover:text-primary hover:underline"
-                >
-                  contact@burningheartihs.org
-                </a>
-              </li>
+            <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+              {contact.adresse && (
+                <li className="flex items-start gap-2">
+                  <MapPin className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                  <span>{contact.adresse}</span>
+                </li>
+              )}
+              {contact.telephone && (
+                <li className="flex items-center gap-2">
+                  <Phone className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                  <a
+                    href={lienTelephone(contact.telephone)}
+                    className="transition-colors hover:text-primary hover:underline"
+                  >
+                    {contact.telephone}
+                  </a>
+                </li>
+              )}
+              {contact.email && (
+                <li className="flex items-center gap-2">
+                  <Mail className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="min-w-0 break-words transition-colors hover:text-primary hover:underline"
+                  >
+                    {contact.email}
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -162,29 +113,24 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-8 border-t pt-8 text-center">
+        <div className="mt-10 border-t pt-8 text-center">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} Burning Heart. Tous droits réservés.
+            © {new Date().getFullYear()} {identite.nom}. {identite.droits}
           </p>
-          <div className="mt-2 flex justify-center gap-4 text-sm">
-            <Link
-              href="#"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Mentions légales
-            </Link>
-            <Link
-              href="#"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Politique de confidentialité
-            </Link>
-            <Link
-              href="/admin"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Administration
-            </Link>
+          <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
+            {[
+              ["Mentions légales", "/mentions-legales"],
+              ["Politique de confidentialité", "/confidentialite"],
+              ["Administration", "/admin"],
+            ].map(([nom, lien]) => (
+              <Link
+                key={lien}
+                href={lien}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                {nom}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

@@ -1,10 +1,16 @@
 import { ImageResponse } from "next/og";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { couleurTexte } from "@/lib/theme";
 
-export const alt = "Burning Heart – Pèlerins avec le Christ";
+export const alt = "Burning Heart, Pèlerins avec le Christ";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const { identite, apparence } = await lireParametres();
+  const couleur = /^#[0-9a-f]{6}$/i.test(apparence.couleurClair)
+    ? apparence.couleurClair
+    : "#8B1538";
   return new ImageResponse(
     (
       <div
@@ -15,9 +21,8 @@ export default function OpengraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background:
-            "linear-gradient(135deg, #8B1538 0%, #6d1029 60%, #4a0a1c 100%)",
-          color: "#ffffff",
+          background: couleur,
+          color: couleurTexte(couleur),
           fontFamily: "sans-serif",
           padding: "80px",
           textAlign: "center",
@@ -31,7 +36,7 @@ export default function OpengraphImage() {
             lineHeight: 1.05,
           }}
         >
-          Burning Heart
+          {identite.nom}
         </div>
         <div
           style={{
@@ -40,7 +45,7 @@ export default function OpengraphImage() {
             opacity: 0.92,
           }}
         >
-          Pèlerins avec le Christ
+          {identite.slogan}
         </div>
         <div
           style={{

@@ -34,26 +34,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { mediaUrl } from "@/lib/media";
+import { LOGO_DEFAUT } from "@/lib/parametres";
+import { useParametres } from "@/contexts/parametres-context";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-
-const navigation = [
-  { name: "Accueil", href: "/" },
-  { name: "À propos", href: "/a-propos" },
-  { name: "Services", href: "/services" },
-  { name: "Événements", href: "/events" },
-  { name: "Blog", href: "/blog" },
-  { name: "Galerie", href: "/galerie" },
-  { name: "Prière", href: "/priere" },
-  { name: "Fichiers", href: "/files" },
-  { name: "Rendez-vous", href: "/rendez-vous" },
-  { name: "Contact", href: "/contact" },
-];
 
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
+  const { identite, navigation: menu } = useParametres();
+  const navigation = menu.liens
+    .filter((l) => l.visible)
+    .map((l) => ({ name: l.nom, href: l.lien }));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
@@ -91,10 +84,10 @@ export function Header() {
         {/* Logo */}
         <div className="flex lg:flex-1">
           <Link href="/" className="-m-1.5 p-1.5">
-            <span className="sr-only">Burning Heart</span>
+            <span className="sr-only">{identite.nom}</span>
             <Image
-              src="/images/logon.png"
-              alt="Burning Heart"
+              src={mediaUrl(identite.logo) || LOGO_DEFAUT}
+              alt={identite.nom}
               width={120}
               height={120}
               className="h-12 w-auto"
@@ -130,20 +123,22 @@ export function Header() {
             </Button>
           </Link>
 
-          <Link href="/don" className="hidden sm:block">
-            <Button variant="default" size="sm" className="gap-2">
-              <Heart className="h-4 w-4" />
-              <span className="hidden md:inline">Faire un Don</span>
-              <span className="md:hidden">Don</span>
-            </Button>
-          </Link>
+          {menu.boutonDon && (
+            <Link href="/don" className="hidden sm:block">
+              <Button variant="default" size="sm" className="gap-2">
+                <Heart className="h-4 w-4" />
+                <span className="hidden md:inline">{menu.texteDon}</span>
+                <span className="md:hidden">Don</span>
+              </Button>
+            </Link>
+          )}
 
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleTheme}
             className="rounded-full"
-            aria-label="Toggle theme"
+            aria-label="Changer de thème"
           >
             {theme === "dark" ? (
               <Sun className="h-5 w-5" />
@@ -235,6 +230,8 @@ export function Header() {
             variant="ghost"
             size="icon"
             className="xl:hidden"
+            aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             {mobileMenuOpen ? (
@@ -277,12 +274,14 @@ export function Header() {
               Rechercher
             </Link>
             <div className="pt-4 space-y-2">
-              <Link href="/don" onClick={() => setMobileMenuOpen(false)}>
-                <Button variant="default" size="sm" className="w-full gap-2">
-                  <Heart className="h-4 w-4" />
-                  Faire un Don
-                </Button>
-              </Link>
+              {menu.boutonDon && (
+                <Link href="/don" onClick={() => setMobileMenuOpen(false)}>
+                  <Button variant="default" size="sm" className="w-full gap-2">
+                    <Heart className="h-4 w-4" />
+                    {menu.texteDon}
+                  </Button>
+                </Link>
+              )}
               {authenticated ? (
                 <Link href="/admin" onClick={() => setMobileMenuOpen(false)}>
                   <Button

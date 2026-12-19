@@ -10,10 +10,13 @@ import { Footer } from "@/components/footer";
 import { CarteAlbum } from "@/components/galerie/carte-album";
 import { getGaleriesPublic } from "@/actions/galerie";
 import type { Galerie } from "@/types/user";
+import { useParametres } from "@/contexts/parametres-context";
+import { EnTetePublic } from "@/components/en-tete-public";
 
 const PAR_PAGE = 12;
 
 export default function GalerieListeClient() {
+  const { galerie } = useParametres().pages;
   const [albums, setAlbums] = useState<Galerie[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -47,17 +50,7 @@ export default function GalerieListeClient() {
     <div className="flex min-h-screen flex-col">
       <Header />
 
-      <section className="bg-gradient-to-b from-muted/40 to-background py-16 md:py-20">
-        <div className="mx-auto max-w-3xl px-4 text-center">
-          <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-            Galerie
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Retraites, rencontres, célébrations : quelques images de la vie de
-            la communauté, de la plus récente à la plus ancienne.
-          </p>
-        </div>
-      </section>
+      <EnTetePublic {...galerie} />
 
       <div className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 lg:px-8">
         {loading ? (

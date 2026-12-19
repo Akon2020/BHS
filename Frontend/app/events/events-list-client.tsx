@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { getAllEvents } from "@/actions/event";
+import { useParametres } from "@/contexts/parametres-context";
 
 interface EventItem {
   idEvenement: number;
@@ -30,7 +31,8 @@ interface EventItem {
   statut: string;
 }
 
-export default function EventsPage() {
+export default function EventsListClient() {
+  const { pages } = useParametres();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -110,11 +112,10 @@ export default function EventsPage() {
       <section className="bg-gradient-to-b from-muted/30 to-background py-20 md:py-24">
         <div className="container px-4 mx-auto text-center max-w-3xl">
           <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
-            Nos Événements
+            {pages.evenements.titre}
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-            Découvrez et rejoignez nos moments de prière, de partage et de
-            croissance spirituelle.
+            {pages.evenements.texte}
           </p>
 
           <div className="mt-8 max-w-2xl mx-auto relative">

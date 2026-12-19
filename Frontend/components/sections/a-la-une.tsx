@@ -18,6 +18,7 @@ import { getAllBlogs } from "@/actions/blog";
 import { getAllEvents } from "@/actions/event";
 import { formatDateCourte, mediaUrl } from "@/lib/media";
 import { cn } from "@/lib/utils";
+import { useParametres } from "@/contexts/parametres-context";
 import type { Blog, Evenement } from "@/types/user";
 
 const NB_ARTICLES = 4;
@@ -190,6 +191,7 @@ function LigneAgenda({ event }: { event: Evenement }) {
 }
 
 export function ALaUneSection() {
+  const { alaune } = useParametres().accueil;
   const [articles, setArticles] = useState<Blog[]>([]);
   const [events, setEvents] = useState<Evenement[]>([]);
   const [loading, setLoading] = useState(true);
@@ -234,17 +236,16 @@ export function ALaUneSection() {
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
         <div className="mb-10 flex flex-col gap-2">
           <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-            Quoi de neuf
+            {alaune.surtitre}
           </p>
           <h2
             id="a-la-une-titre"
             className="font-serif text-3xl font-bold tracking-tight sm:text-4xl"
           >
-            À la une
+            {alaune.titre}
           </h2>
           <p className="max-w-2xl text-muted-foreground">
-            Les dernières nouvelles de Burning Heart et les prochains rendez-vous
-            de la communauté.
+            {alaune.texte}
           </p>
         </div>
 

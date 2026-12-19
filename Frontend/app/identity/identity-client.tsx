@@ -19,6 +19,7 @@ import { createIdentity } from "@/actions/identity";
 import { IdentityFormPayload } from "@/types/user";
 import { FileText, Loader2, Save } from "lucide-react";
 import { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import { useParametres } from "@/contexts/parametres-context";
 
 const initialFormData: IdentityFormPayload = {
   identite: {
@@ -56,6 +57,7 @@ const initialFormData: IdentityFormPayload = {
 };
 
 export default function IdentityPage() {
+  const { pages } = useParametres();
   const [formData, setFormData] =
     useState<IdentityFormPayload>(initialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -264,11 +266,10 @@ export default function IdentityPage() {
         <div className="mx-auto max-w-5xl px-4 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
             <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-              Soumission d'identité
+              {pages.identite.titre}
             </h1>
             <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
-              Complétez votre fiche d'identité pour finaliser votre dossier. Les
-              champs marqués d'une étoile sont obligatoires.
+              {pages.identite.texte}
             </p>
           </div>
         </div>

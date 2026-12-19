@@ -20,6 +20,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { useParametres } from "@/contexts/parametres-context";
 
 const formatSize = (size = 0) => {
   if (size < 1024) return `${size} o`;
@@ -30,6 +31,7 @@ const formatSize = (size = 0) => {
 };
 
 export default function FilesPublicPage() {
+  const { pages } = useParametres();
   const [files, setFiles] = useState<FichierRessource[]>([]);
   const [categories, setCategories] = useState<Categorie[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,11 +80,10 @@ export default function FilesPublicPage() {
         <div className="mx-auto max-w-7xl px-4 lg:px-8">
           <div className="mb-8 rounded-2xl border bg-card/80 p-6 shadow-sm backdrop-blur">
             <h1 className="text-3xl font-bold tracking-tight">
-              Ressources téléchargeables
+              {pages.fichiers.titre}
             </h1>
             <p className="mt-2 text-muted-foreground">
-              Accédez aux documents et médias publiés par catégorie, puis
-              consultez en lecture ou téléchargez selon l'accès autorisé.
+              {pages.fichiers.texte}
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-[1fr_260px_auto]">

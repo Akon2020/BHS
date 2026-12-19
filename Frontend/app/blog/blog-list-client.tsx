@@ -12,8 +12,10 @@ import { getAllCategories } from "@/actions/categorie";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import type { Blog } from "@/types/user";
+import { useParametres } from "@/contexts/parametres-context";
 
-export default function BlogPage() {
+export default function BlogListClient() {
+  const { pages } = useParametres();
   const [activeCategory, setActiveCategory] = useState("Tous");
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -142,11 +144,10 @@ export default function BlogPage() {
         <div className="container px-4 mx-auto">
           <div className="max-w-3xl mx-auto text-center">
             <h1 className="font-serif text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
-              Notre Blog
+              {pages.blog.titre}
             </h1>
             <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-              Découvrez des articles inspirants, des enseignements profonds et
-              des témoignages qui nourriront votre foi et votre vie spirituelle.
+              {pages.blog.texte}
             </p>
 
             {/* Barre de recherche */}

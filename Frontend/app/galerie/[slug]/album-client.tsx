@@ -77,6 +77,15 @@ export default function AlbumClient({ album }: { album: Galerie }) {
             </span>
           )}
         </div>
+        {album.evenement && (
+          <Link
+            href={`/events/${album.evenement.slug}`}
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary/10 px-4 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+          >
+            <CalendarDays className="h-4 w-4" aria-hidden />
+            {album.evenement.titre}
+          </Link>
+        )}
         {album.description && (
           <p className="mt-6 max-w-2xl whitespace-pre-line break-words text-lg leading-relaxed text-muted-foreground">
             {album.description}

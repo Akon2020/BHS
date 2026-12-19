@@ -36,6 +36,7 @@ import type {
   RdvStatut,
   RendezVous,
 } from "@/types/user";
+import { useParametres } from "@/contexts/parametres-context";
 
 const STATUT: Record<RdvStatut, { label: string; variant: any }> = {
   en_attente: { label: "En attente", variant: "secondary" },
@@ -45,6 +46,7 @@ const STATUT: Record<RdvStatut, { label: string; variant: any }> = {
 };
 
 export default function RdvClient() {
+  const { pages } = useParametres();
   const [param, setParam] = useState<ParametreAgenda | null>(null);
   const [creneaux, setCreneaux] = useState<CreneauRdv[]>([]);
   const [loading, setLoading] = useState(true);
@@ -148,10 +150,11 @@ export default function RdvClient() {
             </div>
           </div>
           <h1 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
-            Prendre rendez-vous
+            {pages.rendezvous.titre}
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
             {param?.message ||
+              pages.rendezvous.texte ||
               `Réservez un créneau avec ${param?.coordinateurNom || "le coordinateur"}.`}
           </p>
         </div>

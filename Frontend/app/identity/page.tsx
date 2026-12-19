@@ -1,19 +1,12 @@
 import type { Metadata } from "next";
 import IdentityClient from "./identity-client";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { metadonneesPage } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Fiche d'identité du pèlerin | Burning Heart",
-  description:
-    "Remplissez votre fiche d'identité de pèlerin pour participer aux activités de Burning Heart – Pèlerins avec le Christ.",
-  alternates: { canonical: "/identity" },
-  openGraph: {
-    title: "Fiche d'identité du pèlerin | Burning Heart",
-    description: "Fiche d'identité de pèlerin – Burning Heart.",
-    url: "/identity",
-    siteName: "Burning Heart",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { pages } = await lireParametres();
+  return metadonneesPage(pages.identite, "/identity");
+}
 
 export default function IdentityPage() {
   return <IdentityClient />;

@@ -1,11 +1,27 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 
-/** URL absolue d'un fichier servi par l'API (`uploads/...`). */
+/**
+ * URL affichable d'une image : fichier de l'API (`uploads/...`), image du site
+ * (`/images/...`) ou adresse complète. Les images d'attente générées par un
+ * service externe sont ignorées.
+ */
 export const mediaUrl = (chemin?: string | null): string | undefined => {
-  if (!chemin) return undefined;
-  if (chemin.startsWith("http")) return chemin;
+  if (!chemin || chemin.includes("placehold.co")) return undefined;
+  if (chemin.startsWith("http") || chemin.startsWith("/images/")) return chemin;
   if (!API_BASE_URL) return undefined;
   return `${API_BASE_URL}/${chemin.replace(/^\/+/, "")}`;
+};
+
+/** Taille lisible : « 2,4 Mo ». */
+export const formatTaille = (octets?: number | string | null): string => {
+  let valeur = Number(octets || 0);
+  const unites = ["o", "Ko", "Mo", "Go", "To"];
+  let i = 0;
+  while (valeur >= 1024 && i < unites.length - 1) {
+    valeur /= 1024;
+    i += 1;
+  }
+  return `${valeur.toLocaleString("fr-FR", { maximumFractionDigits: valeur < 10 && i ? 1 : 0 })} ${unites[i]}`;
 };
 
 /** Date courte FR : « 2 nov. 2026 ». */

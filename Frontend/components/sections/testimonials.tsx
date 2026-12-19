@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { useParametres } from "@/contexts/parametres-context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -25,6 +28,7 @@ const initials = (name: string) =>
     .join("");
 
 export function TestimonialsSection() {
+  const { temoignages: textes } = useParametres().accueil;
   const [items, setItems] = useState<Temoignage[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -43,10 +47,10 @@ export function TestimonialsSection() {
       <div className="mx-auto max-w-7xl px-4 lg:px-8">
         <div className="mb-16 text-center">
           <h2 className="font-serif text-4xl font-bold tracking-tight">
-            Témoignages
+            {textes.titre}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-pretty leading-relaxed text-muted-foreground">
-            Découvrez comment Burning Heart a impacté la vie de nos membres.
+            {textes.texte}
           </p>
         </div>
 
@@ -110,6 +114,14 @@ export function TestimonialsSection() {
               )}
             </Carousel>
           )}
+        </div>
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <Button asChild>
+            <Link href="/temoignages#partager">{textes.bouton}</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/temoignages">Lire tous les témoignages</Link>
+          </Button>
         </div>
       </div>
     </section>

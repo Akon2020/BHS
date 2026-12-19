@@ -1,57 +1,54 @@
 import type { Metadata } from "next";
 import HomePage from "./home-client";
-import { CONTACT_PHONE } from "@/lib/site";
+import { mediaUrl } from "@/lib/media";
+import { LOGO_DEFAUT } from "@/lib/parametres";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { SITE_URL } from "@/lib/seo";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://burningheartihs.org"
-).replace(/\/$/, "");
+export async function generateMetadata(): Promise<Metadata> {
+  const { identite, seo } = await lireParametres();
+  const image = mediaUrl(seo.image);
+  return {
+    title: seo.titre,
+    description: seo.description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      title: seo.titre,
+      description: seo.description,
+      url: "/",
+      siteName: identite.nom,
+      type: "website",
+      ...(image && { images: [image] }),
+    },
+  };
+}
 
-export const metadata: Metadata = {
-  title: "Burning Heart – Pèlerins avec le Christ",
-  description:
-    "Apostolat spirituel et médiatique ignatien. Ravivez la flamme de votre foi : blog, événements, Exercices Spirituels et accompagnement spirituel.",
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: "Burning Heart – Pèlerins avec le Christ",
-    description:
-      "Apostolat spirituel et médiatique ignatien. Ravivez la flamme de votre foi.",
-    url: "/",
-    siteName: "Burning Heart",
-    type: "website",
-  },
-};
-
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "NGO",
-  name: "Burning Heart – Pèlerins avec le Christ",
-  alternateName: "Burning Heart IHS",
-  url: SITE_URL,
-  logo: `${SITE_URL}/images/logon.png`,
-  description:
-    "Apostolat spirituel et médiatique à but non lucratif, de spiritualité ignatienne.",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "259 Avenue Patrice Emery Lumumba, Q. Nyalukemba",
-    addressLocality: "Bukavu",
-    addressCountry: "CD",
-  },
-  email: "contact@burningheartihs.org",
-  telephone: CONTACT_PHONE,
-  sameAs: [
-    "https://facebook.com/burningheart87",
-    "https://instagram.com/burningheart87",
-    "https://youtube.com/@burningheart-bhis",
-  ],
-};
-
-export default function Page() {
+export default async function Page() {
+  const { identite, contact, reseaux, seo } = await lireParametres();
+  const logo = mediaUrl(identite.logo) || LOGO_DEFAUT;
+  const organisation = {
+    "@context": "https://schema.org",
+    "@type": "NGO",
+    name: `${identite.nom}, ${identite.slogan}`,
+    alternateName: identite.nom,
+    url: SITE_URL,
+    logo: logo.startsWith("http") ? logo : `${SITE_URL}${logo}`,
+    description: seo.description,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: contact.adresse,
+      addressCountry: "CD",
+    },
+    email: contact.email,
+    telephone: contact.telephone.replace(/[^+\d]/g, ""),
+    sameAs: Object.values(reseaux).filter(Boolean),
+  };
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(organizationJsonLd),
+          __html: JSON.stringify(organisation).replace(/</g, "\\u003c"),
         }}
       />
       <HomePage />

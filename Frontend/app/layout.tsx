@@ -3,10 +3,16 @@ import type { Metadata } from "next";
 import { Inter, Crimson_Pro } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-// import { Header } from "@/components/header";
-// import { Footer } from "@/components/footer";
+import { ParametresProvider } from "@/contexts/parametres-context";
 import { ThemeProvider } from "@/contexts/theme-context";
+import { SuiviVisites } from "@/components/suivi-visites";
 import { Toaster } from "@/components/ui/toaster";
+import { Toaster as NotificationsSonner } from "@/components/ui/sonner";
+import { mediaUrl } from "@/lib/media";
+import { LOGO_DEFAUT } from "@/lib/parametres";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { SITE_URL } from "@/lib/seo";
+import { styleTheme } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const crimsonPro = Crimson_Pro({
@@ -14,31 +20,17 @@ const crimsonPro = Crimson_Pro({
   variable: "--font-serif",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://burningheartihs.org",
-  ),
-  title: "Burning Heart - Ignatian Spirituality",
-  description:
-    "Burning Heart Ignatian Spirituality - Ravivez la flamme de l'espérance dans votre coeur",
-  icons: {
-    icon: [
-      {
-        url: "/images/logon.png",
-        media: "(prefers-color-scheme: light)",
-      },
-      {
-        url: "/images/logon.png",
-        media: "(prefers-color-scheme: dark)",
-      },
-      {
-        url: "/images/logon.png",
-        type: "image/png",
-      },
-    ],
-    apple: "/images/logon.png",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { identite, seo } = await lireParametres();
+  const logo = mediaUrl(identite.logo) || LOGO_DEFAUT;
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: seo.titre,
+    description: seo.description,
+    keywords: seo.motsCles,
+    icons: { icon: logo, apple: logo },
+  };
+}
 
 export const viewport = {
   themeColor: [
@@ -47,23 +39,30 @@ export const viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const parametres = await lireParametres();
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <link rel="icon" type="image/png" href="/images/logon.png" />
+        <style
+          dangerouslySetInnerHTML={{ __html: styleTheme(parametres.apparence) }}
+        />
       </head>
       <body
         className={`${inter.variable} ${crimsonPro.variable} font-sans antialiased`}
       >
-        <ThemeProvider>
-          <main className="min-h-screen">{children}</main>
-          <Toaster />
-        </ThemeProvider>
+        <ParametresProvider valeurs={parametres}>
+          <ThemeProvider defaut={parametres.apparence.theme}>
+            <SuiviVisites />
+            <main className="min-h-screen">{children}</main>
+            <Toaster />
+            <NotificationsSonner />
+          </ThemeProvider>
+        </ParametresProvider>
         <Analytics />
       </body>
     </html>

@@ -5,21 +5,14 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { PriereForm } from "@/components/priere/priere-form";
 import { IntentionsAujourdhui } from "./intentions-aujourdhui";
+import { EnTetePublic } from "@/components/en-tete-public";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { metadonneesPage } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Table de prière | Burning Heart",
-  description:
-    "Découvrez pour qui la communauté Burning Heart prie aujourd'hui et confiez-nous votre intention de prière, en toute confidentialité.",
-  alternates: { canonical: "/priere" },
-  openGraph: {
-    title: "Table de prière | Burning Heart",
-    description:
-      "Pour qui prions-nous aujourd'hui ? Confiez votre intention à la communauté Burning Heart.",
-    url: "/priere",
-    siteName: "Burning Heart",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { pages } = await lireParametres();
+  return metadonneesPage(pages.priere, "/priere");
+}
 
 const engagements = [
   {
@@ -36,26 +29,13 @@ const engagements = [
   },
 ];
 
-export default function PrierePage() {
+export default async function PrierePage() {
+  const { pages } = await lireParametres();
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
 
-      <section className="bg-gradient-to-b from-muted/40 to-background py-16 md:py-20">
-        <div className="mx-auto max-w-3xl px-4 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-            <Flame className="h-7 w-7 text-primary" aria-hidden />
-          </div>
-          <h1 className="mt-6 font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-            Table de prière
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            « Là où deux ou trois sont réunis en mon nom, je suis au milieu
-            d&apos;eux. » Chaque jour, la communauté porte dans la prière les
-            intentions qui lui sont confiées.
-          </p>
-        </div>
-      </section>
+      <EnTetePublic {...pages.priere} icone={Flame} />
 
       <div className="mx-auto grid grid-cols-1 w-full max-w-7xl gap-12 px-4 pb-20 lg:grid-cols-2 lg:gap-16 lg:px-8">
         <section aria-labelledby="aujourdhui-titre">

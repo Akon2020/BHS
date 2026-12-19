@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
 import FilesListClient from "./files-list-client";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { metadonneesPage } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Ressources | Burning Heart",
-  description:
-    "Téléchargez les ressources, documents et supports spirituels partagés par Burning Heart – Pèlerins avec le Christ.",
-  alternates: { canonical: "/files" },
-  openGraph: {
-    title: "Ressources | Burning Heart",
-    description:
-      "Ressources, documents et supports spirituels de Burning Heart.",
-    url: "/files",
-    siteName: "Burning Heart",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { pages } = await lireParametres();
+  return metadonneesPage(pages.fichiers, "/files");
+}
 
 export default function FilesPage() {
   return <FilesListClient />;

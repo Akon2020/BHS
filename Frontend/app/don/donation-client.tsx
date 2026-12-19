@@ -30,16 +30,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import { createDon } from "@/actions/don";
 import type { DonMoyen } from "@/types/user";
-import { MOBILE_MONEY_NUMBER } from "@/lib/site";
-
-const MOBILE_MONEY = MOBILE_MONEY_NUMBER;
-
-// Coordonnées bancaires : à compléter avec les vraies informations.
-const BANK_DETAILS = [
-  { label: "Bénéficiaire", value: "Burning Heart" },
-  { label: "Banque", value: "À compléter" },
-  { label: "Numéro de compte", value: "À compléter" },
-];
+import { useParametres } from "@/contexts/parametres-context";
 
 function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -72,6 +63,7 @@ function CopyButton({ value }: { value: string }) {
 }
 
 export function DonationClient() {
+  const { don } = useParametres();
   const [form, setForm] = useState({
     nom: "",
     email: "",
@@ -142,15 +134,15 @@ export function DonationClient() {
               Coordonnées bancaires pour votre virement :
             </p>
             <div className="space-y-2 rounded-lg bg-muted/50 p-4 text-sm">
-              {BANK_DETAILS.map((d) => (
+              {don.banque.map((d) => (
                 <div
-                  key={d.label}
+                  key={d.libelle}
                   className="flex items-center justify-between gap-3"
                 >
-                  <span className="text-muted-foreground">{d.label} :</span>
+                  <span className="text-muted-foreground">{d.libelle} :</span>
                   <span className="flex items-center gap-1 text-right font-medium">
-                    {d.value}
-                    {d.value !== "À compléter" && <CopyButton value={d.value} />}
+                    {d.valeur}
+                    {d.valeur !== "À compléter" && <CopyButton value={d.valeur} />}
                   </span>
                 </div>
               ))}
@@ -169,12 +161,22 @@ export function DonationClient() {
             <p className="mb-4 text-sm text-muted-foreground">
               Envoyez votre don au numéro Mobile Money :
             </p>
-            <div className="flex items-center justify-center gap-2 rounded-lg bg-muted/50 p-4">
-              <p className="text-center text-lg font-semibold">
-                {MOBILE_MONEY}
-              </p>
-              <CopyButton value={MOBILE_MONEY} />
-            </div>
+            <ul className="space-y-2">
+              {don.mobileMoney.map((m) => (
+                <li
+                  key={m.operateur + m.numero}
+                  className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-4"
+                >
+                  <span className="text-sm text-muted-foreground">
+                    {m.operateur}
+                  </span>
+                  <span className="flex items-center gap-1 text-lg font-semibold">
+                    {m.numero}
+                    <CopyButton value={m.numero} />
+                  </span>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
 
@@ -187,9 +189,7 @@ export function DonationClient() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground">
-              Le paiement par carte en ligne sera bientôt disponible. En
-              attendant, déclarez votre don ci-dessous : nous vous
-              recontacterons pour le finaliser.
+              {don.carte}
             </p>
           </CardContent>
         </Card>

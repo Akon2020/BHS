@@ -1,28 +1,23 @@
 import type { MetadataRoute } from "next";
+import { mediaUrl } from "@/lib/media";
+import { LOGO_DEFAUT } from "@/lib/parametres";
+import { lireParametres } from "@/lib/parametres-serveur";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const { identite, seo, apparence } = await lireParametres();
+  const src = mediaUrl(identite.logo) || LOGO_DEFAUT;
   return {
-    name: "Burning Heart – Pèlerins avec le Christ",
-    short_name: "Burning Heart",
-    description:
-      "Apostolat spirituel et médiatique ignatien : blog, événements, ressources et accompagnement spirituel.",
+    name: `${identite.nom}, ${identite.slogan}`,
+    short_name: identite.nom,
+    description: seo.description,
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
-    theme_color: "#8B1538",
+    theme_color: apparence.couleurClair || "#8B1538",
     lang: "fr",
     icons: [
-      {
-        src: "/images/logon.png",
-        sizes: "any",
-        type: "image/png",
-      },
-      {
-        src: "/images/logon.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
+      { src, sizes: "any" },
+      { src, sizes: "512x512", purpose: "maskable" },
     ],
   };
 }

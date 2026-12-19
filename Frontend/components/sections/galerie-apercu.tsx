@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CarteAlbum } from "@/components/galerie/carte-album";
 import { getGaleriesPublic } from "@/actions/galerie";
 import { cn } from "@/lib/utils";
+import { useParametres } from "@/contexts/parametres-context";
 import type { Galerie } from "@/types/user";
 
 /**
@@ -27,6 +28,7 @@ const spanTuile = (i: number, total: number) => {
 };
 
 export function GalerieApercuSection() {
+  const { galerie } = useParametres().accueil;
   const [albums, setAlbums] = useState<Galerie[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -49,17 +51,16 @@ export function GalerieApercuSection() {
         <div className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-primary">
-              En images
+              {galerie.surtitre}
             </p>
             <h2
               id="galerie-titre"
               className="mt-2 font-serif text-3xl font-bold tracking-tight sm:text-4xl"
             >
-              Galerie
+              {galerie.titre}
             </h2>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              Retraites, rencontres, célébrations : revivez nos dernières
-              activités.
+              {galerie.texte}
             </p>
           </div>
           <Button asChild variant="outline" className="gap-2 self-start sm:self-auto">

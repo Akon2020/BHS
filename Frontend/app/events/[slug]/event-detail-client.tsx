@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { Header } from "@/components/header";
+import { ContenusLies } from "./contenus-lies";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -270,6 +271,8 @@ export default function EventDetailsPage({ slug }: { slug: string }) {
               </div>
             </div>
           )}
+
+          <ContenusLies slug={event!.slug} />
         </div>
       </section>
 

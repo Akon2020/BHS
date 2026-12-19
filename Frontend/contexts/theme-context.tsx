@@ -13,7 +13,14 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+  defaut = "systeme",
+}: {
+  children: React.ReactNode
+  /** Thème des visiteurs qui n'ont rien choisi : clair, sombre ou systeme. */
+  defaut?: string
+}) {
   const [theme, setTheme] = useState<Theme>("light")
   const [mounted, setMounted] = useState(false)
 
@@ -25,7 +32,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.toggle("dark", stored === "dark")
     } else {
       // Check system preference
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+      const prefersDark =
+        defaut === "sombre" ||
+        (defaut === "systeme" && window.matchMedia("(prefers-color-scheme: dark)").matches)
       if (prefersDark) {
         setTheme("dark")
         document.documentElement.classList.add("dark")

@@ -763,7 +763,11 @@ export interface CreatePointagePayload {
 
 /* ------------------------------ Témoignages ------------------------------ */
 
-export type TemoignageStatut = "brouillon" | "publie";
+export type TemoignageStatut =
+  | "brouillon"
+  | "publie"
+  | "en_attente"
+  | "refuse";
 
 export interface Temoignage {
   idTemoignage: number;
@@ -771,6 +775,8 @@ export interface Temoignage {
   fonction?: string | null;
   contenu: string;
   photo?: string | null;
+  email?: string | null;
+  source?: "admin" | "public";
   statut: TemoignageStatut;
   ordre: number;
   createdBy?: number | null;
@@ -1037,6 +1043,7 @@ export interface DemandePriere {
   statut: DemandePriereStatut;
   datePriere?: string | null;
   source: DemandePriereSource;
+  idAnniversaire?: number | null;
   traitePar?: number | null;
   traiteur?: { idUtilisateur: number; nomComplet: string } | null;
   createdAt: string;
@@ -1100,6 +1107,13 @@ export interface Galerie {
   lieu?: string | null;
   imageCouverture?: string | null;
   statut: GalerieStatut;
+  idEvenement?: number | null;
+  evenement?: {
+    idEvenement: number;
+    titre: string;
+    slug: string;
+    dateEvenement: string;
+  } | null;
   nombrePhotos?: number;
   photos?: PhotoGalerie[];
   createur?: { idUtilisateur: number; nomComplet: string } | null;

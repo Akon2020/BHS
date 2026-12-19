@@ -3,14 +3,13 @@ import { Suspense } from "react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import SearchClient from "./search-client";
+import { lireParametres } from "@/lib/parametres-serveur";
+import { metadonneesPage } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Recherche | Burning Heart",
-  description:
-    "Recherchez dans les articles, événements et ressources de Burning Heart – Pèlerins avec le Christ.",
-  alternates: { canonical: "/recherche" },
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { pages } = await lireParametres();
+  return { ...(await metadonneesPage(pages.recherche, "/recherche")), robots: { index: false, follow: true } };
+}
 
 export default function RecherchePage() {
   return (

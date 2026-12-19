@@ -8,9 +8,11 @@ import {
   IntentionsListe,
   usePrieresDuJour,
 } from "@/components/priere/intentions-du-jour";
+import { useParametres } from "@/contexts/parametres-context";
 import { formatDateLongue } from "@/lib/media";
 
 export function PriereDuJourSection() {
+  const { priere } = useParametres().accueil;
   const { data, loading } = usePrieresDuJour();
 
   return (
@@ -30,20 +32,19 @@ export function PriereDuJourSection() {
             <Flame className="h-6 w-6" aria-hidden />
           </div>
           <p className="mt-6 text-sm font-semibold uppercase tracking-[0.18em] text-primary-foreground/90">
-            Table de prière
+            {priere.surtitre}
           </p>
           <h2
             id="priere-titre"
             className="mt-2 text-balance font-serif text-3xl font-bold tracking-tight sm:text-4xl"
           >
-            Aujourd&apos;hui, nous prions pour…
+            {priere.titre}
           </h2>
           <p className="mt-3 capitalize text-primary-foreground/90">
             {formatDateLongue(data?.date) || " "}
           </p>
           <p className="mt-6 max-w-md leading-relaxed text-primary-foreground">
-            Confiez-nous une intention : notre équipe la portera dans sa prière.
-            Elle reste confidentielle si vous le souhaitez.
+            {priere.texte}
           </p>
           <Button
             asChild
@@ -51,7 +52,7 @@ export function PriereDuJourSection() {
             className="mt-8 gap-2 bg-primary-foreground text-primary hover:bg-primary-foreground/90"
           >
             <Link href="/priere#deposer">
-              Confier une intention
+              {priere.bouton}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           </Button>

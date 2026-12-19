@@ -20,6 +20,22 @@ export const getTemoignagesPublic =
     }
   };
 
+// Public : dépôt d'un témoignage, publié après relecture.
+export const deposerTemoignage = async (data: FormData): Promise<string> => {
+  try {
+    const res = await api.post<{ message: string }>(
+      "/api/temoignages/public",
+      data,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    return res.data.message;
+  } catch (error: any) {
+    throw new Error(
+      error.response?.data?.message || "L'envoi a échoué. Réessayez.",
+    );
+  }
+};
+
 // Admin : tous les témoignages.
 export const getTemoignages = async (): Promise<GetTemoignagesResponse> => {
   try {
