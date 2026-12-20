@@ -6221,6 +6221,10 @@
       "description": "Gestion du temps passé au bureau (profils, présences, statistiques, export PDF)"
     },
     {
+      "name": "Prieres",
+      "description": "Table de prière : intentions du jour et demandes des visiteurs"
+    },
+    {
       "name": "Rapports",
       "description": "Rapports exportables en PDF et en Excel"
     },
