@@ -286,7 +286,7 @@ Chaque goal est cochable. Statut : `[ ]` à faire · `[~]` en cours · `[x]` fai
 - [x] 🟢 **Paramètres** : identité, logo, coordonnées, réseaux, couleurs, accueil, menus, pages, dons, textes légaux, référencement, listes, emails, sécurité.
 - [ ] 🔵 À vérifier connecté avec un compte réel (les écrans ont été contrôlés avec des données fictives).
 - [x] 🟢 **Newsletters programmées** : jour et heure d'envoi, départ automatique, modification et reprogrammation, reprise après coupure.
-- [ ] 🔺 Désinscription : le lien présent dans chaque newsletter (`/unsubscribe/:id`) mène à une page qui n'existe pas.
+- [x] 🟢 **Désinscription** : page publique `/unsubscribe`, lien signé dans les newsletters et annonces d'événements, bouton « Se désabonner » des messageries.
 - [ ] 🔵 Mobile : reprendre ces modules dans l'application.
 
 ---

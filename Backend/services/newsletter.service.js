@@ -1,12 +1,16 @@
 import { Op } from "sequelize";
 import transporter from "../config/nodemailer.js";
-import { EMAIL, FRONT_URL } from "../config/env.js";
+import { EMAIL } from "../config/env.js";
 import {
   Abonne,
   Newsletter,
   NewsletterAbonne,
   Utilisateur,
 } from "../models/index.model.js";
+import {
+  entetesDesinscription,
+  lienDesinscription,
+} from "../utils/desinscription.js";
 import { newsletterEmailTemplate } from "../utils/email.template.js";
 import { notifierUtilisateurs } from "../utils/notification.service.js";
 
@@ -96,8 +100,9 @@ const envoyerATous = async (newsletter, abonnes) => {
           abonne.nomComplet,
           newsletter.objetMail,
           newsletter.contenu,
-          `${FRONT_URL}/unsubscribe/${abonne.idAbonne}`,
+          lienDesinscription(abonne.idAbonne),
         ),
+        headers: entetesDesinscription(abonne.idAbonne),
       });
       await suivi(newsletter, abonne.idAbonne, {
         statut: "envoye",

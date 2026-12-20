@@ -1,3 +1,4 @@
+import { mentionDesinscription } from "../utils/desinscription.js";
 import { Op } from "sequelize";
 import {
   Anniversaire,
@@ -256,7 +257,9 @@ export const verifierAnniversaires = async () => {
       await sendMailSafe({
         bcc,
         subject: titreAlerte(a),
-        html: birthdayAlertTemplate(a.nom, titreAlerte(a), a.type),
+        html:
+          birthdayAlertTemplate(a.nom, titreAlerte(a), a.type) +
+          mentionDesinscription(),
       });
       // Push (additif) : alerte du jour à toute la communauté.
       await notifierTous({

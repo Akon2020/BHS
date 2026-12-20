@@ -784,3 +784,17 @@ Note : l'entrée 0.1 ci-dessus indiquait à tort que l'export `config` devient `
 - Hors production l'envoi automatique est inactif, car la base locale contient de vrais abonnés. `NEWSLETTERS_PROGRAMMEES=true` l'active.
 
 **Vérifications** : essais sur la base locale avec un faux transport d'emails (heure venue, double déclenchement, retard, reprise, panne, envoi manuel), lignes supprimées ensuite. `tsc`, build et lint backend propres. Aucun vrai email envoyé.
+
+## Désinscription des emails
+
+**Cause** : chaque newsletter contenait un lien « désabonner » vers une page inexistante, et l'API ne proposait aucune désinscription publique.
+
+**Modifications**
+- `Backend/utils/desinscription.js` : lien signé (HMAC avec `JWT_SECRET`) propre à chaque abonné, pour que personne ne puisse désabonner quelqu'un d'autre en changeant le numéro du lien.
+- API publique : `GET` et `POST /api/abonnes/desinscription/:id`, `POST /api/abonnes/desinscription/lien`. Ouvrir le lien ne désabonne pas, il faut confirmer (les antivirus de messagerie ouvrent les liens).
+- En-têtes `List-Unsubscribe` sur les newsletters et les annonces d'événements. Les alertes d'anniversaire, envoyées en un seul email groupé, mènent à `/unsubscribe`, où l'on indique son adresse.
+- Anciens emails, ou `JWT_SECRET` modifié : la page propose de recevoir un nouveau lien. Un seul lien par adresse toutes les 10 minutes, réponse identique que l'adresse soit abonnée ou non.
+- Une personne désabonnée peut se réabonner avec le formulaire habituel (refusé jusqu'ici).
+- Page exclue des moteurs de recherche et du comptage des visites.
+
+**Vérifications** : 17 essais de l'API sur un abonné fictif supprimé ensuite, avec un faux transport d'emails ; page contrôlée à 360 et 1280 px. Aucun vrai email envoyé.

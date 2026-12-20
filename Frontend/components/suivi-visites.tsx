@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { ShieldOff } from "lucide-react";
 import { signalerVisite } from "@/actions/supervision";
 
+const NON_SUIVIES = ["/admin", "/connexion", "/unsubscribe"];
+
 /**
  * Compte les pages vues du site public (sans cookie) et affiche un écran
  * d'accès restreint aux visiteurs bannis.
@@ -14,7 +16,7 @@ export function SuiviVisites() {
   const [banni, setBanni] = useState(false);
 
   useEffect(() => {
-    if (pathname.startsWith("/admin") || pathname.startsWith("/connexion")) return;
+    if (NON_SUIVIES.some((p) => pathname.startsWith(p))) return;
     // Laisse le temps au titre de la nouvelle page d'être en place.
     const t = setTimeout(async () => {
       setBanni(

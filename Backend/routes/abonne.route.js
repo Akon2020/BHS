@@ -5,6 +5,9 @@ import {
   getAllActifAbonnes,
   getSingleAbonne,
   subscribeNewsletter,
+  desinscrire,
+  envoyerLienDesinscription,
+  getDesinscription,
   updateAbonne,
 } from "../controllers/abonne.controller.js";
 import {
@@ -105,6 +108,59 @@ abonneRouter.get(
  *         description: Abonné(e) enregisté(e) avec succès
  */
 abonneRouter.post("/subscribe", subscribeNewsletter);
+
+/**
+ * @swagger
+ * /api/abonnes/desinscription/lien:
+ *   post:
+ *     summary: Recevoir par email un nouveau lien de désinscription (public)
+ *     tags: [Abonnes]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email: { type: string }
+ *     responses:
+ *       200: { description: "Réponse identique, que l'adresse soit abonnée ou non" }
+ *       400: { description: Adresse invalide }
+ */
+abonneRouter.post("/desinscription/lien", envoyerLienDesinscription);
+
+/**
+ * @swagger
+ * /api/abonnes/desinscription/{id}:
+ *   get:
+ *     summary: État de l'abonnement désigné par un lien signé (public)
+ *     tags: [Abonnes]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: integer } }
+ *       - { in: query, name: jeton, required: true, schema: { type: string } }
+ *     responses:
+ *       200: { description: Adresse masquée et état de l'abonnement }
+ *       404: { description: Lien non valable }
+ *   post:
+ *     summary: Se désabonner, ou annuler avec retablir (public, lien signé)
+ *     tags: [Abonnes]
+ *     parameters:
+ *       - { in: path, name: id, required: true, schema: { type: integer } }
+ *       - { in: query, name: jeton, required: true, schema: { type: string } }
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               retablir: { type: boolean }
+ *     responses:
+ *       200: { description: Abonnement mis à jour }
+ *       404: { description: Lien non valable }
+ */
+abonneRouter.get("/desinscription/:id", getDesinscription);
+abonneRouter.post("/desinscription/:id", desinscrire);
 
 /**
  * @swagger

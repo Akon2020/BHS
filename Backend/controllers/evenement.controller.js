@@ -1,3 +1,7 @@
+import {
+  entetesDesinscription,
+  mentionDesinscription,
+} from "../utils/desinscription.js";
 import db from "../database/db.js";
 import { filtreTexte } from "../utils/liste.js";
 import { Op, fn, col } from "sequelize";
@@ -388,7 +392,7 @@ export const createEvent = async (req, res, next) => {
 
       const abonnes = await Abonne.findAll({
         where: { statut: "actif" },
-        attributes: ["email", "nomComplet"],
+        attributes: ["idAbonne", "email", "nomComplet"],
       });
 
       for (const abonne of abonnes) {
@@ -398,13 +402,14 @@ export const createEvent = async (req, res, next) => {
             from: `"BurningHeart IHS" <${EMAIL}>`,
             to: abonne.email,
             subject: `📢 Nouvel événement publié : ${newEvent.titre}`,
-            html: eventPublishedNotificationTemplate(
+            html: `${eventPublishedNotificationTemplate(
               abonne.nomComplet,
               newEvent.titre,
               newEvent.dateEvenement,
               newEvent.lieu,
               `${FRONT_URL}/events/${newEvent.slug}`,
-            ),
+            )}${mentionDesinscription(abonne.idAbonne)}`,
+            headers: entetesDesinscription(abonne.idAbonne),
           };
 
           await transporter.sendMail(mailOptions);
