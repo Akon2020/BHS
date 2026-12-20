@@ -1,13 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { NewsletterSubscribeForm } from "@/components/newsletter-subscribe-form";
 import { IconeReseau, RESEAUX } from "@/components/reseaux";
 import { useParametres } from "@/contexts/parametres-context";
-import { mediaUrl } from "@/lib/media";
-import { LOGO_DEFAUT } from "@/lib/parametres";
+import { LogoSite } from "@/components/logo-site";
 
 const lienTelephone = (numero: string) => `tel:${numero.replace(/[^+\d]/g, "")}`;
 
@@ -21,13 +19,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <Link href="/" className="inline-flex items-center">
-              <Image
-                src={mediaUrl(identite.logo) || LOGO_DEFAUT}
-                alt={identite.nom}
-                width={100}
-                height={100}
-                className="h-16 w-auto"
-              />
+              <LogoSite className="h-16" />
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
               {identite.presentation}

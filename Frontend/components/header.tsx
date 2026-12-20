@@ -6,11 +6,11 @@ import {
   Menu,
   Moon,
   Sun,
-  X,
   Heart,
   User,
   Settings,
   LogOut,
+  LayoutDashboard,
   Search,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -23,7 +23,6 @@ import {
   User as AuthUser,
 } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import Image from "next/image";
 import { logout as logoutAction } from "@/actions/auth";
 import {
   DropdownMenu,
@@ -34,7 +33,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { mediaUrl } from "@/lib/media";
-import { LOGO_DEFAUT } from "@/lib/parametres";
+import { LogoSite } from "@/components/logo-site";
+import { MenuMobile } from "@/components/menu-mobile";
 import { useParametres } from "@/contexts/parametres-context";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -43,7 +43,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
-  const { identite, navigation: menu } = useParametres();
+  const { navigation: menu } = useParametres();
   const navigation = menu.liens
     .filter((l) => l.visible)
     .map((l) => ({ name: l.nom, href: l.lien }));
@@ -80,23 +80,16 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-x-6 px-4 py-4 lg:px-8">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-x-6 px-4 py-2 lg:px-8">
         {/* Logo */}
-        <div className="flex lg:flex-1">
-          <Link href="/" className="-m-1.5 p-1.5">
-            <span className="sr-only">{identite.nom}</span>
-            <Image
-              src={mediaUrl(identite.logo) || LOGO_DEFAUT}
-              alt={identite.nom}
-              width={120}
-              height={120}
-              className="h-12 w-auto"
-            />
+        <div className="flex shrink-0 xl:flex-1">
+          <Link href="/" className="shrink-0">
+            <LogoSite priority />
           </Link>
         </div>
 
         {/* Desktop Navigation */}
-        <div className="hidden xl:flex xl:gap-x-6">
+        <div className="hidden xl:flex xl:gap-x-5 2xl:gap-x-6">
           {/* Le logo mène déjà à l'accueil : lien omis sur desktop. */}
           {navigation
             .filter((item) => item.href !== "/")
@@ -104,7 +97,7 @@ export function Header() {
             <Link
               key={item.name}
               href={item.href}
-              className={`text-sm font-medium transition-colors hover:text-primary ${
+              className={`whitespace-nowrap text-sm font-medium transition-colors hover:text-primary ${
                 pathname === item.href
                   ? "text-primary"
                   : "text-muted-foreground"
@@ -116,7 +109,7 @@ export function Header() {
         </div>
 
         {/* Right side actions */}
-        <div className="flex flex-1 items-center justify-end gap-x-2 sm:gap-x-4">
+        <div className="flex flex-1 items-center justify-end gap-x-1 sm:gap-x-2">
           <Link href="/recherche" aria-label="Rechercher">
             <Button variant="ghost" size="icon" className="rounded-full">
               <Search className="h-5 w-5" />
@@ -149,15 +142,18 @@ export function Header() {
 
           {authenticated ? (
             <>
-              <Link href="/admin">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="hidden sm:inline-flex bg-transparent"
-                >
-                  Administration
-                </Button>
-              </Link>
+              {/* À côté des liens en ligne, la place manque pour le texte. */}
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="hidden bg-transparent sm:inline-flex xl:size-9 xl:rounded-full xl:p-0"
+              >
+                <Link href="/admin" title="Administration">
+                  <LayoutDashboard className="hidden size-4 xl:block" aria-hidden />
+                  <span className="xl:sr-only">Administration</span>
+                </Link>
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -230,86 +226,23 @@ export function Header() {
             variant="ghost"
             size="icon"
             className="xl:hidden"
-            aria-label={mobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+            aria-label="Ouvrir le menu"
+            aria-haspopup="dialog"
             aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={() => setMobileMenuOpen(true)}
           >
-            {mobileMenuOpen ? (
-              <X className="h-6 w-6" />
-            ) : (
-              <Menu className="h-6 w-6" />
-            )}
+            <Menu className="h-6 w-6" />
           </Button>
         </div>
       </nav>
 
-      {/* Mobile menu */}
-      {mobileMenuOpen && (
-        <div className="xl:hidden">
-          <div className="space-y-1 px-4 pb-3 pt-2">
-            {navigation.map((item) => (
-              <Link
-                key={item.name}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`block rounded-md px-3 py-2 text-base font-medium transition-colors ${
-                  pathname === item.href
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-accent"
-                }`}
-              >
-                {item.name}
-              </Link>
-            ))}
-            <Link
-              href="/recherche"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`flex items-center gap-2 rounded-md px-3 py-2 text-base font-medium transition-colors ${
-                pathname === "/recherche"
-                  ? "bg-primary text-primary-foreground"
-                  : "text-foreground hover:bg-accent"
-              }`}
-            >
-              <Search className="h-4 w-4" />
-              Rechercher
-            </Link>
-            <div className="pt-4 space-y-2">
-              {menu.boutonDon && (
-                <Link href="/don" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="default" size="sm" className="w-full gap-2">
-                    <Heart className="h-4 w-4" />
-                    {menu.texteDon}
-                  </Button>
-                </Link>
-              )}
-              {authenticated ? (
-                <Link href="/admin" onClick={() => setMobileMenuOpen(false)}>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full bg-transparent"
-                  >
-                    Administration
-                  </Button>
-                </Link>
-              ) : (
-                <Link
-                  href="/connexion"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full bg-transparent"
-                  >
-                    Connexion
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <MenuMobile
+        ouvert={mobileMenuOpen}
+        onOuvertChange={setMobileMenuOpen}
+        liens={navigation}
+        pathname={pathname}
+        utilisateur={currentUser}
+      />
     </header>
   );
 }

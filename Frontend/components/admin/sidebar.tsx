@@ -1,13 +1,11 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { NAVIGATION_ADMIN, pageAdmin } from "@/lib/navigation-admin";
 import { hasAccessToPage } from "@/lib/permissions";
 import { useParametres } from "@/contexts/parametres-context";
-import { mediaUrl } from "@/lib/media";
-import { LOGO_DEFAUT } from "@/lib/parametres";
+import { EmblemeSite } from "@/components/logo-site";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Home, LogOut, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -96,13 +94,7 @@ export default function AdminSidebar({
               collapsed && "lg:hidden",
             )}
           >
-            <Image
-              src={mediaUrl(identite.logo) || LOGO_DEFAUT}
-              alt=""
-              width={36}
-              height={36}
-              className="h-9 w-9 shrink-0 object-contain"
-            />
+            <EmblemeSite className="h-9" />
             <span className="truncate font-serif text-lg font-bold">
               {identite.nom}
             </span>

@@ -82,7 +82,7 @@
 @theme inline {
   --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, sans-serif;
   --font-serif: "Crimson Pro", "Crimson Pro Fallback", Georgia, serif;
-  --font-mono: "Geist Mono", "Geist Mono Fallback";
+  --font-mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

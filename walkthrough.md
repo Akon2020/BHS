@@ -798,3 +798,17 @@ Note : l'entrée 0.1 ci-dessus indiquait à tort que l'export `config` devient `
 - Page exclue des moteurs de recherche et du comptage des visites.
 
 **Vérifications** : 17 essais de l'API sur un abonné fictif supprimé ensuite, avec un faux transport d'emails ; page contrôlée à 360 et 1280 px. Aucun vrai email envoyé.
+
+## Navbar : logo, menu mobile, et erreur au lancement de l'API
+
+**API** : « YAMLSemanticError » au démarrage venait d'une description Swagger contenant « : » sans guillemets (`routes/priere.route.js`). Corrigé, la rubrique Prières apparaît dans `/api-docs`.
+
+**Logo** : l'image complète (emblème, nom, devise et marges vides) tenait dans 48 px, se faisait écraser quand la place manquait, et son bordeaux disparaissait sur fond sombre.
+- `components/logo-site.tsx` : emblème seul et nom en texte, dans la navbar, le pied de page et la barre latérale de l'administration. Deux fichiers : `public/images/embleme.png` et `embleme-sombre.png`.
+- Un logo choisi dans les paramètres reste prioritaire et garde ses proportions.
+
+**Menu mobile** : `components/menu-mobile.tsx`, plein écran sous 1280 px. Liens numérotés, don, recherche, connexion ou espace personnel. Échap ferme, le focus reste dans le menu, la liste défile sur petit écran.
+
+**Navbar connectée** : à 1280 px elle dépassait de l'écran ; « Administration » devient une icône à partir de cette largeur.
+
+**Vérifications** : 360, 670, 1024, 1280 et 1600 px, thèmes clair et sombre, connecté et non connecté (affichage simulé). `tsc` et build propres.
